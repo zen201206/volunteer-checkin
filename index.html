@@ -291,7 +291,7 @@
 /* 義工報到系統　前端（放在 GitHub Pages）
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。 */
 (function () {
-  var VERSION = '1.2.1';
+  var VERSION = '1.3.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -755,6 +755,8 @@
   }
 
   /* ---------- 統計（依手機上的資料計算） ---------- */
+  function pctText(a, r) { return r ? (Math.round(a / r * 1000) / 10) + '%' : '—'; }
+
   function renderStats() {
     var bigs = {}, tot = { reg: 0, arr: 0, not: 0 }, walk = 0;
     S.people.forEach(function (p) {
@@ -773,18 +775,18 @@
     walk += myQueue().filter(function (q) { return q.type === 'walkin'; }).length;
     var list = Object.keys(bigs).map(function (k) { return bigs[k]; }).sort(function (a, b) { return a.order - b.order || a.B.localeCompare(b.B, 'zh-Hant'); });
     var html = '<p class="hint" style="margin-top:-4px">比對報名名單與現場報到。點大組可展開功能組。</p>' +
-      '<table class="st"><thead><tr><th>組別</th><th>報名</th><th>已報到</th><th>尚未</th></tr></thead><tbody>';
+      '<table class="st"><thead><tr><th>組別</th><th>報名</th><th>已報到</th><th>尚未</th><th>報到率</th></tr></thead><tbody>';
     list.forEach(function (b, i) {
       var pct = b.reg ? Math.round(b.arr / b.reg * 100) : 0;
-      html += '<tr class="big" data-big="' + i + '"><td>' + esc(b.B) + '<div class="bar2"><i style="width:' + pct + '%"></i></div></td><td>' + b.reg + '</td><td>' + b.arr + '</td><td>' + b.not + '</td></tr>';
+      html += '<tr class="big" data-big="' + i + '"><td>' + esc(b.B) + '<div class="bar2"><i style="width:' + pct + '%"></i></div></td><td>' + b.reg + '</td><td>' + b.arr + '</td><td>' + b.not + '</td><td>' + pctText(b.arr, b.reg) + '</td></tr>';
       var fns = Object.keys(b.fns).map(function (k) { return b.fns[k]; }).sort(function (a, c) { return a.order - c.order || a.F.localeCompare(c.F, 'zh-Hant'); });
       if (fns.length > 1 || (fns[0] && fns[0].F)) {
         fns.forEach(function (f) {
-          html += '<tr class="fn" data-of="' + i + '" hidden><td>' + esc(f.F || '（未分功能組）') + '</td><td>' + f.reg + '</td><td>' + f.arr + '</td><td>' + f.not + '</td></tr>';
+          html += '<tr class="fn" data-of="' + i + '" hidden><td>' + esc(f.F || '（未分功能組）') + '</td><td>' + f.reg + '</td><td>' + f.arr + '</td><td>' + f.not + '</td><td>' + pctText(f.arr, f.reg) + '</td></tr>';
         });
       }
     });
-    html += '<tr class="total"><td>合計</td><td>' + tot.reg + '</td><td>' + tot.arr + '</td><td>' + tot.not + '</td></tr></tbody></table>' +
+    html += '<tr class="total"><td>合計</td><td>' + tot.reg + '</td><td>' + tot.arr + '</td><td>' + tot.not + '</td><td>' + pctText(tot.arr, tot.reg) + '</td></tr></tbody></table>' +
       '<p class="hint">另有現場新增 ' + walk + ' 人（不在報名名單內）。差異清單與用餐比對，請看試算表的「統計」分頁。資料更新於 ' + esc(S.lastSync || '—') + '。</p>';
     $('statsBody').innerHTML = html;
   }
