@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#44607b">
 <title>義工報到</title>
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <style>
   :root {
     /* 基礎 */
@@ -122,11 +121,16 @@
 
   /* 掃描 */
   .scanbox { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; }
-  .scanbox .stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .scanbox video { width: 100%; height: 100%; object-fit: cover; }
-  .scanbox .frame { position: absolute; left: 7%; right: 7%; top: 32%; height: 30%; border: 3px solid rgba(255,255,255,.9); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); pointer-events: none; }
-  #h5reader { width: 100%; }
-  #h5reader video { width: 100% !important; }
+  .scanbox .stage { position: relative; flex: 1; overflow: hidden; }
+  .scanbox video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* 白框＝實際辨識範圍：4:3，一維條碼和 QR 碼都好對準 */
+  .scanbox .frame { position: absolute; left: 50%; top: 50%; width: min(86%, 520px); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); pointer-events: none; }
+  .scanbox .frame i { position: absolute; width: 28px; height: 28px; border: 4px solid #fff; }
+  .scanbox .frame i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+  .scanbox .frame i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 12px; }
+  .scanbox .frame i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 12px; }
+  .scanbox .frame i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+  .scanbox .frame .laser { position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: rgba(255,80,80,.85); box-shadow: 0 0 8px rgba(255,80,80,.9); }
   .scanbox .bar { padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #111; color: #fff; }
   .scanbox .status { font-size: 15px; margin-bottom: 10px; min-height: 22px; }
   .scanbox .status.err { color: #ffb4a9; }
@@ -269,20 +273,16 @@
 <!-- 掃描 -->
 <div id="scanOverlay" class="scanbox" hidden>
   <div class="stage">
-    <video id="scanVideo" muted playsinline hidden></video>
-    <div id="h5reader" hidden></div>
-    <div id="scanFrame" class="frame" hidden></div>
+    <video id="scanVideo" muted playsinline autoplay></video>
+    <div id="scanFrame" class="frame"><i></i><i></i><i></i><i></i><span class="laser"></span></div>
   </div>
   <div class="bar">
     <div id="scanStatus" class="status"></div>
     <div class="actions">
-      <button id="btnPhoto" class="btn">拍照辨識</button>
       <button id="btnScanClose" class="btn">關閉</button>
     </div>
   </div>
 </div>
-<input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
-<div id="photoReader" hidden></div>
 
 <div id="toast" class="toast" hidden></div>
 
@@ -291,7 +291,7 @@
 /* 義工報到系統　前端（放在 GitHub Pages）
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。 */
 (function () {
-  var VERSION = '1.3.2';
+  var VERSION = '1.4.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -791,91 +791,135 @@
     $('statsBody').innerHTML = html;
   }
 
-  /* ---------- 掃描 ---------- */
-  var scan = { mode: null, stream: null, raf: 0, det: null, h5: null, locked: false };
+  /* ---------- 掃描 ----------
+     所有手機用同一套畫面：全螢幕相機＋白框，只辨識白框內的影像。
+     瀏覽器有內建 BarcodeDetector（Android Chrome）就用內建的；
+     沒有（iPhone、Windows 電腦）就載入 barcode-detector 元件補上同樣的功能。 */
+  var POLYFILL_URL = 'https:' + '/' + '/cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js';
+  var FORMATS = ['qr_code', 'code_128'];
+  var scan = { on: false, stream: null, timer: 0, det: null, locked: false, busy: false };
+  var detectorPromise = null;
+
+  function nativeDetector() {
+    if (!('BarcodeDetector' in window) || !window.BarcodeDetector.getSupportedFormats) return Promise.resolve(null);
+    return window.BarcodeDetector.getSupportedFormats().then(function (f) {
+      return FORMATS.every(function (x) { return f.indexOf(x) >= 0; }) ? new window.BarcodeDetector({ formats: FORMATS }) : null;
+    }, function () { return null; });
+  }
+
+  function loadPolyfill() {
+    return new Promise(function (resolve, reject) {
+      if (window.BarcodeDetectionAPI) { resolve(window.BarcodeDetectionAPI); return; }
+      var sc = document.createElement('script');
+      sc.src = POLYFILL_URL;
+      sc.onload = function () { window.BarcodeDetectionAPI ? resolve(window.BarcodeDetectionAPI) : reject(new Error('掃描元件載入不完整')); };
+      sc.onerror = function () { reject(new Error('掃描元件下載失敗，請確認網路')); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  /** 取得辨識器（只建立一次）；iPhone 會在登入後先在背景準備好 */
+  function getDetector() {
+    if (!detectorPromise) {
+      detectorPromise = nativeDetector().then(function (d) {
+        if (d) return d;
+        return loadPolyfill().then(function (api) {
+          var det = new api.BarcodeDetector({ formats: FORMATS });
+          if (api.prepareZXingModule) { try { api.prepareZXingModule({ fireImmediately: true }); } catch (e) { /* 掃描時再載入 */ } }
+          return det;
+        });
+      });
+      detectorPromise.catch(function () { detectorPromise = null; });
+    }
+    return detectorPromise;
+  }
 
   function scanStatus(m, err) { var el = $('scanStatus'); el.textContent = m; el.className = 'status' + (err ? ' err' : ''); }
 
-  function nativeSupported() {
-    if (!('BarcodeDetector' in window) || !BarcodeDetector.getSupportedFormats) return Promise.resolve(false);
-    return BarcodeDetector.getSupportedFormats().then(function (f) {
-      return f.indexOf('qr_code') >= 0 && f.indexOf('code_128') >= 0;
-    }, function () { return false; });
-  }
-
   function openScanner() {
-    if (scan.mode) return;
-    scan.locked = false;
+    if (scan.on) return;
+    scan.on = true; scan.locked = false; scan.busy = false;
     S.fromScanner = true;
     $('scanOverlay').hidden = false;
     scanStatus('啟動相機中…');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      scanStatus('這個瀏覽器無法使用相機。請改用「拍照辨識」或手動輸入', true);
+      scanStatus('這個瀏覽器無法使用相機，請改用手動輸入', true);
       return;
     }
-    nativeSupported().then(function (ok) { return ok ? startNative() : startH5(); }).catch(function (e) {
-      scan.mode = null;
-      var m = e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') ? '沒有相機權限，請到瀏覽器設定允許使用相機' : '相機無法啟動（' + ((e && e.message) || e) + '）';
-      scanStatus(m + '。可改用「拍照辨識」或手動輸入', true);
-    });
-  }
-
-  function startNative() {
-    scan.mode = 'native';
-    $('h5reader').hidden = true;
     var v = $('scanVideo');
-    v.hidden = false; $('scanFrame').hidden = false;
-    scan.det = new BarcodeDetector({ formats: ['qr_code', 'code_128'] });
-    return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (stream) {
-      if (scan.mode !== 'native') { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+    navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    }).then(function (stream) {
+      if (!scan.on) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       scan.stream = stream;
       v.srcObject = stream;
+      v.setAttribute('playsinline', '');
       return v.play();
     }).then(function () {
-      scanStatus('請把條碼或 QR 碼放進框內');
-      var last = 0, busy = false;
-      var loop = function (t) {
-        if (scan.mode !== 'native') return;
-        scan.raf = requestAnimationFrame(loop);
-        if (scan.locked || busy || t - last < 120 || v.readyState < 2) return;
-        last = t; busy = true;
-        scan.det.detect(v).then(function (r) {
-          busy = false;
-          if (r && r.length && r[0].rawValue) onScanned(r[0].rawValue);
-        }, function () { busy = false; });
-      };
-      scan.raf = requestAnimationFrame(loop);
+      if (!scan.on) return;
+      scanStatus('準備辨識中…');
+      return getDetector();
+    }).then(function (det) {
+      if (!scan.on || !det) return;
+      scan.det = det;
+      scanStatus('請把條碼或 QR 碼放進白框內');
+      scanLoop();
+    }).catch(function (e) {
+      var m = e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') ? '沒有相機權限，請到瀏覽器設定允許使用相機'
+        : e && e.name === 'NotFoundError' ? '找不到相機'
+        : (e && e.message) || String(e);
+      scanStatus(m + '。可改用手動輸入', true);
     });
   }
 
-  function startH5() {
-    if (!window.Html5Qrcode) return Promise.reject(new Error('掃描元件沒有載入，可能是網路擋住了'));
-    scan.mode = 'h5';
-    $('scanVideo').hidden = true; $('scanFrame').hidden = true;
-    $('h5reader').hidden = false;
-    var F = window.Html5QrcodeSupportedFormats;
-    scan.h5 = new Html5Qrcode('h5reader', { formatsToSupport: [F.QR_CODE, F.CODE_128], verbose: false });
-    return scan.h5.start({ facingMode: 'environment' }, {
-      fps: 12,
-      qrbox: function (w, h) {
-        var bw = Math.max(200, Math.floor(w * 0.86));
-        var bh = Math.max(120, Math.floor(Math.min(w, h) * 0.5));
-        return { width: Math.min(bw, w), height: Math.min(bh, h) };
-      },
-    }, function (txt) { onScanned(txt); }, function () { /* 每一格沒掃到都會呼叫，略過 */ }).then(function () {
-      scanStatus('請把條碼或 QR 碼放進框內');
-    });
+  var cropCanvas = null;
+  /** 把白框範圍內的影像切下來（考慮影像以 object-fit: cover 縮放） */
+  function frameImage() {
+    var v = $('scanVideo');
+    var vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw || !vh) return null;
+    var vr = v.getBoundingClientRect(), fr = $('scanFrame').getBoundingClientRect();
+    var k = Math.max(vr.width / vw, vr.height / vh);
+    var ox = (vr.width - vw * k) / 2, oy = (vr.height - vh * k) / 2;
+    /* 往白框外多取一圈：條碼兩側需要留白（靜區）才辨識得到，條碼塞滿白框時也不會被切掉 */
+    var padX = 0.25, padY = 0.15;
+    var fx = fr.left - vr.left - fr.width * padX, fy = fr.top - vr.top - fr.height * padY;
+    var fw = fr.width * (1 + 2 * padX), fh = fr.height * (1 + 2 * padY);
+    var sx = Math.max(0, (fx - ox) / k), sy = Math.max(0, (fy - oy) / k);
+    var sw = Math.min(vw - sx, fw / k), sh = Math.min(vh - sy, fh / k);
+    if (sw < 20 || sh < 20) return null;
+    /* 切圖太小（條碼線條只有 2～3 像素寬）時放大 2 倍，辨識率明顯較好 */
+    var outW = Math.min(1400, Math.round(sw < 700 ? sw * 2 : sw)), outH = Math.round(sh * outW / sw);
+    cropCanvas = cropCanvas || document.createElement('canvas');
+    if (cropCanvas.width !== outW) cropCanvas.width = outW;
+    if (cropCanvas.height !== outH) cropCanvas.height = outH;
+    cropCanvas.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, outW, outH);
+    return cropCanvas;
+  }
+
+  function scanLoop() {
+    if (!scan.on) return;
+    scan.timer = setTimeout(scanLoop, 160);
+    if (scan.locked || scan.busy || !scan.det) return;
+    var img = frameImage();
+    if (!img) return;
+    scan.busy = true;
+    scan.det.detect(img).then(function (r) {
+      scan.busy = false;
+      for (var i = 0; r && i < r.length; i++) {
+        if (r[i].rawValue) { onScanned(r[i].rawValue); return; }
+      }
+    }, function () { scan.busy = false; });
   }
 
   function stopScanner() {
-    scan.mode = null;
-    cancelAnimationFrame(scan.raf);
+    scan.on = false;
+    clearTimeout(scan.timer);
     if (scan.stream) { scan.stream.getTracks().forEach(function (t) { t.stop(); }); scan.stream = null; }
     $('scanVideo').srcObject = null;
-    var h = scan.h5; scan.h5 = null;
     $('scanOverlay').hidden = true;
-    if (!h) return Promise.resolve();
-    return h.stop().catch(function () { /* 已停止 */ }).then(function () { try { h.clear(); } catch (e) { /* 略過 */ } });
+    return Promise.resolve();
   }
 
   function onScanned(raw) {
@@ -884,24 +928,6 @@
     beep();
     var code = normCode(raw);
     stopScanner().then(function () { handleCode(code); });
-  }
-
-  function onPhoto(file) {
-    stopScanner().then(function () {
-      if (!window.Html5Qrcode) { toast('掃描元件沒有載入，請手動輸入', 'err'); return; }
-      toast('辨識中…');
-      var F = window.Html5QrcodeSupportedFormats;
-      var h = new Html5Qrcode('photoReader', { formatsToSupport: [F.QR_CODE, F.CODE_128], verbose: false });
-      h.scanFile(file, false).then(function (txt) {
-        try { h.clear(); } catch (e) { /* 略過 */ }
-        beep();
-        S.fromScanner = false;
-        handleCode(normCode(txt));
-      }, function () {
-        try { h.clear(); } catch (e) { /* 略過 */ }
-        toast('照片裡辨識不到條碼。請靠近一點、拍清楚，或手動輸入', 'err');
-      });
-    });
   }
 
   /* ---------- 面板開關 ---------- */
@@ -921,6 +947,7 @@
   function showMain() {
     $('viewLogin').hidden = true; $('viewMain').hidden = false;
     renderAll();
+    setTimeout(function () { getDetector().catch(function () { /* 開相機時會再試一次 */ }); }, 1500);
   }
   function forceLogin(msg) {
     S.pass = ''; store.del(K.pass);
@@ -977,11 +1004,6 @@
 
     $('btnScan').addEventListener('click', openScanner);
     $('btnScanClose').addEventListener('click', function () { S.fromScanner = false; stopScanner(); });
-    $('btnPhoto').addEventListener('click', function () { $('photoInput').click(); });
-    $('photoInput').addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0]; e.target.value = '';
-      if (f) onPhoto(f);
-    });
 
     var inS = $('inSearch');
     inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 120); });
