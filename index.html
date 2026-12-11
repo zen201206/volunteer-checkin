@@ -271,7 +271,7 @@
 /* 義工報到系統　前端（放在 GitHub Pages）
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。 */
 (function () {
-  var VERSION = '1.0.0';
+  var VERSION = '1.2.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -506,7 +506,7 @@
     return true;
   }
 
-  /* ---------- 報名天數、提醒、回饋訊息（與後端規則相同） ---------- */
+  /* ---------- 報名天數、回饋訊息（與後端規則相同） ---------- */
   function daysLabel(d) {
     var days = (S.config && S.config.days) || [];
     if (!d || !d.length) return '未登記';
@@ -519,17 +519,6 @@
       i = j + 1;
     }
     return out.join('、');
-  }
-  function dateWarn(p) {
-    var days = (S.config && S.config.days) || [];
-    if (!days.length) return '';
-    var today = taipeiDate(), di = -1;
-    days.forEach(function (d, i) { if (d.date === today) di = i; });
-    if (di < 0) return '今天不是活動日期';
-    if (p.w) return '';
-    if (!p.d || !p.d.length) return '名單未登記出席日期';
-    if (p.d.indexOf(di) < 0) return '今天（' + days[di].label + '）不在報名日期內，報名 ' + daysLabel(p.d);
-    return '';
   }
   function renderMsg(p, sys) {
     var tpl = (S.config && S.config.template) || '報到成功！{{姓名}}（{{組別}}）';
@@ -656,13 +645,12 @@
   /* ---------- 人員卡片與報到 ---------- */
   function openCard(p) {
     S.current = p;
-    var a = arrival(p.c), warn = dateWarn(p);
+    var a = arrival(p.c);
     var html = '<div class="nm">' + esc(p.n) + (p.w ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
       '<dl class="grid"><dt>學員代號</dt><dd>' + esc(p.c) + '</dd><dt>組別</dt><dd>' + esc(p.g || '—') + '</dd>' +
       '<dt>報名天數</dt><dd>' + esc(p.w ? '（現場新增）' : daysLabel(p.d)) + '</dd>' +
       (p.p3 ? '<dt>手機末碼</dt><dd>' + esc(p.p3) + '</dd>' : '') + '</dl>';
     if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(a.tm) + ' 由 ' + esc(a.op) + (a.pending ? '（本機待送出）' : '') + '</div>';
-    else if (warn) html += '<div class="banner warn">' + esc(warn) + '（仍可報到）</div>';
     $('cardBody').innerHTML = html;
     var b = $('btnDoCheckin');
     b.disabled = !!a || S.errors.length > 0;
@@ -682,7 +670,7 @@
     S.recent.unshift({ api: S.api, uid: uid, c: p.c, n: p.n, g: p.g, tm: hhmm(ts), st: 'pending', walk: !!p.w });
     saveRecent();
     hide('cardOverlay');
-    showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), dateWarn(p));
+    showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '');
     renderAll();
     flushQueue();
   }
@@ -748,45 +736,36 @@
 
   /* ---------- 統計（依手機上的資料計算） ---------- */
   function renderStats() {
-    var days = (S.config && S.config.days) || [];
-    var today = taipeiDate(), ref = today;
-    if (days.length) {
-      if (today < days[0].date) ref = days[0].date;
-      if (today > days[days.length - 1].date) ref = days[days.length - 1].date;
-    }
-    var bigs = {}, tot = { exp: 0, arr: 0, miss: 0 };
+    var bigs = {}, tot = { reg: 0, arr: 0, not: 0 }, walk = 0;
     S.people.forEach(function (p) {
       if (!p.c || S.byCode[p.c] !== p) return;
+      if (p.w) { walk++; return; }
       var B = p.B || '（未分組）', F = p.F || '';
-      if (!bigs[B]) bigs[B] = { B: B, order: 9999, exp: 0, arr: 0, miss: 0, fns: {} };
+      if (!bigs[B]) bigs[B] = { B: B, order: 9999, reg: 0, arr: 0, not: 0, fns: {} };
       var b = bigs[B];
       b.order = Math.min(b.order, groupOrder(p.g));
-      if (!b.fns[F]) b.fns[F] = { F: F, order: 9999, exp: 0, arr: 0, miss: 0 };
+      if (!b.fns[F]) b.fns[F] = { F: F, order: 9999, reg: 0, arr: 0, not: 0 };
       var f = b.fns[F];
       f.order = Math.min(f.order, groupOrder(p.g));
       var arrived = !!arrival(p.c);
-      var expected = !p.w && (!days.length || !p.d.length || (days[p.d[0]] && days[p.d[0]].date <= ref));
-      [b, f, tot].forEach(function (x) {
-        if (arrived) x.arr++;
-        if (expected) x.exp++;
-        if (expected && !arrived) x.miss++;
-      });
+      [b, f, tot].forEach(function (x) { x.reg++; if (arrived) x.arr++; else x.not++; });
     });
+    walk += myQueue().filter(function (q) { return q.type === 'walkin'; }).length;
     var list = Object.keys(bigs).map(function (k) { return bigs[k]; }).sort(function (a, b) { return a.order - b.order || a.B.localeCompare(b.B, 'zh-Hant'); });
-    var html = '<p class="hint" style="margin-top:-4px">基準日 ' + esc(ref) + '：應到＝報名第一天在基準日以前的人；已到含現場新增與提早到的人；未到＝應到但還沒報到。點大組可展開功能組。</p>' +
-      '<table class="st"><thead><tr><th>組別</th><th>應到</th><th>已到</th><th>未到</th></tr></thead><tbody>';
+    var html = '<p class="hint" style="margin-top:-4px">比對報名名單與現場報到。點大組可展開功能組。</p>' +
+      '<table class="st"><thead><tr><th>組別</th><th>報名</th><th>已報到</th><th>尚未</th></tr></thead><tbody>';
     list.forEach(function (b, i) {
-      var pct = b.exp ? Math.round((b.exp - b.miss) / b.exp * 100) : 0;
-      html += '<tr class="big" data-big="' + i + '"><td>' + esc(b.B) + '<div class="bar2"><i style="width:' + pct + '%"></i></div></td><td>' + b.exp + '</td><td>' + b.arr + '</td><td>' + b.miss + '</td></tr>';
+      var pct = b.reg ? Math.round(b.arr / b.reg * 100) : 0;
+      html += '<tr class="big" data-big="' + i + '"><td>' + esc(b.B) + '<div class="bar2"><i style="width:' + pct + '%"></i></div></td><td>' + b.reg + '</td><td>' + b.arr + '</td><td>' + b.not + '</td></tr>';
       var fns = Object.keys(b.fns).map(function (k) { return b.fns[k]; }).sort(function (a, c) { return a.order - c.order || a.F.localeCompare(c.F, 'zh-Hant'); });
       if (fns.length > 1 || (fns[0] && fns[0].F)) {
         fns.forEach(function (f) {
-          html += '<tr class="fn" data-of="' + i + '" hidden><td>' + esc(f.F || '（未分功能組）') + '</td><td>' + f.exp + '</td><td>' + f.arr + '</td><td>' + f.miss + '</td></tr>';
+          html += '<tr class="fn" data-of="' + i + '" hidden><td>' + esc(f.F || '（未分功能組）') + '</td><td>' + f.reg + '</td><td>' + f.arr + '</td><td>' + f.not + '</td></tr>';
         });
       }
     });
-    html += '<tr class="total"><td>合計</td><td>' + tot.exp + '</td><td>' + tot.arr + '</td><td>' + tot.miss + '</td></tr></tbody></table>' +
-      '<p class="hint">未到名單與用餐統計，請看試算表的「統計」分頁。資料更新於 ' + esc(S.lastSync || '—') + '。</p>';
+    html += '<tr class="total"><td>合計</td><td>' + tot.reg + '</td><td>' + tot.arr + '</td><td>' + tot.not + '</td></tr></tbody></table>' +
+      '<p class="hint">另有現場新增 ' + walk + ' 人（不在報名名單內）。差異清單與用餐比對，請看試算表的「統計」分頁。資料更新於 ' + esc(S.lastSync || '—') + '。</p>';
     $('statsBody').innerHTML = html;
   }
 
