@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<title>義工報到</title>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<style>
+  :root {
+    --ink: #1f2a27; --muted: #5f6d69; --line: #d9e2df; --bg: #f4f6f5; --card: #fff;
+    --brand: #2f5d50; --brand-2: #3f7a69; --brand-soft: #e6efec;
+    --ok: #2e7d4f; --ok-soft: #e3f3e9; --warn: #a15c00; --warn-soft: #fff3dc; --err: #b3261e; --err-soft: #fde8e6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 14px 40px; }
+
+  .fatal { position: fixed; left: 0; right: 0; top: 0; z-index: 99; background: var(--err); color: #fff; padding: 10px 14px; font-size: 14px; }
+
+  /* 登入 */
+  .login { min-height: 100vh; display: flex; align-items: center; }
+  .login .box { width: 100%; background: var(--card); border-radius: 16px; padding: 24px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .login h1 { margin: 0 0 4px; font-size: 22px; color: var(--brand); }
+  .login p.sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  label.f { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+  input.t, select.t { width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: #fff; }
+  input.t:focus, select.t:focus { outline: 2px solid var(--brand-2); border-color: transparent; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .msg { margin-top: 12px; font-size: 14px; padding: 10px 12px; border-radius: 10px; }
+  .msg.err { background: var(--err-soft); color: var(--err); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* 頂端 */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+  header.top .row { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+  header.top h1 { flex: 1; font-size: 17px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.18); white-space: nowrap; }
+  .pill.off { background: #f3b04a; color: #3b2600; }
+  .iconbtn { height: 36px; min-width: 36px; padding: 0 10px; border-radius: 8px; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 14px; }
+  .menu { position: absolute; right: 14px; top: calc(52px + env(safe-area-inset-top)); background: #fff; color: var(--ink); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); overflow: hidden; min-width: 200px; z-index: 6; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 13px 16px; border: 0; background: #fff; border-bottom: 1px solid var(--line); }
+  .menu button:last-child { border-bottom: 0; color: var(--err); }
+
+  .sub { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin: 10px 2px; gap: 8px; }
+  .banner { border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 10px 0; }
+  .banner.err { background: var(--err-soft); color: var(--err); }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner summary { cursor: pointer; font-weight: 600; }
+  .banner ul { margin: 6px 0 0; padding-left: 20px; }
+
+  /* 主要操作區 */
+  .scanbtn { width: 100%; height: 76px; border: 0; border-radius: 16px; background: var(--brand); color: #fff; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 2px 6px rgba(47,93,80,.3); }
+  .scanbtn svg { width: 30px; height: 30px; }
+  .searchbox { position: relative; margin-top: 12px; }
+  .searchbox input { width: 100%; height: 54px; border: 1px solid var(--line); border-radius: 14px; padding: 0 46px 0 14px; font-size: 17px; background: #fff; }
+  .searchbox input:focus { outline: 2px solid var(--brand-2); border-color: transparent; }
+  .searchbox .clear { position: absolute; right: 6px; top: 7px; width: 40px; height: 40px; border: 0; background: transparent; font-size: 22px; color: var(--muted); }
+  .list { margin-top: 10px; background: var(--card); border-radius: 14px; overflow: hidden; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; border-left: 0; border-right: 0; border-top: 0; background: #fff; }
+  .item:last-child { border-bottom: 0; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .nm { font-weight: 700; font-size: 17px; }
+  .item .meta { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.wait { background: var(--brand-soft); color: var(--brand); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.err { background: var(--err-soft); color: var(--err); }
+  .tag.walk { background: #ffe8d6; color: #9a4a00; }
+  .empty { padding: 14px; color: var(--muted); font-size: 14px; background: var(--card); border-radius: 14px; margin-top: 10px; }
+  .linkbtn { border: 0; background: none; color: var(--brand); font-weight: 600; padding: 6px 0; text-decoration: underline; }
+  h2.sec { font-size: 14px; color: var(--muted); margin: 22px 2px 6px; font-weight: 600; }
+
+  /* 底部面板 */
+  .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(15,25,22,.55); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--card); border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .sheet h3 { margin: 0 0 10px; font-size: 18px; }
+  .sheet .close { float: right; border: 0; background: none; font-size: 26px; line-height: 1; color: var(--muted); margin: -6px -4px 0 0; }
+  .pcard .nm { font-size: 26px; font-weight: 800; }
+  .pcard .grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0; font-size: 15px; }
+  .pcard .grid dt { color: var(--muted); }
+  .pcard .grid dd { margin: 0; font-weight: 600; word-break: break-all; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .actions .btn { flex: 1; height: 54px; font-size: 17px; }
+  .result { text-align: center; padding-top: 6px; }
+  .result .icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #fff; }
+  .result.ok .icon { background: var(--ok); }
+  .result.already .icon { background: #d98a00; }
+  .result .nm { font-size: 26px; font-weight: 800; }
+  .result .say { margin: 12px 0 0; padding: 14px; background: var(--ok-soft); border-radius: 12px; font-size: 19px; font-weight: 600; text-align: left; }
+  .result.already .say { background: var(--warn-soft); }
+  .result .warnline { margin-top: 10px; padding: 10px 12px; background: var(--warn-soft); color: var(--warn); border-radius: 10px; font-weight: 600; font-size: 15px; text-align: left; }
+
+  /* 掃描 */
+  .scanbox { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; }
+  .scanbox .stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .scanbox video { width: 100%; height: 100%; object-fit: cover; }
+  .scanbox .frame { position: absolute; left: 7%; right: 7%; top: 32%; height: 30%; border: 3px solid rgba(255,255,255,.9); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); pointer-events: none; }
+  #h5reader { width: 100%; }
+  #h5reader video { width: 100% !important; }
+  .scanbox .bar { padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #111; color: #fff; }
+  .scanbox .status { font-size: 15px; margin-bottom: 10px; min-height: 22px; }
+  .scanbox .status.err { color: #ffb4a9; }
+  .scanbox .bar .actions { margin-top: 0; }
+  .scanbox .bar .btn { background: #2a2a2a; border-color: #444; color: #fff; }
+
+  /* 統計 */
+  table.st { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.st th, table.st td { padding: 9px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  table.st th:first-child, table.st td:first-child { text-align: left; }
+  table.st tr.big td { font-weight: 700; cursor: pointer; }
+  table.st tr.fn td { color: var(--muted); font-size: 14px; }
+  table.st tr.fn td:first-child { padding-left: 20px; }
+  table.st tr.total td { font-weight: 800; border-top: 2px solid var(--ink); }
+  .bar2 { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .bar2 i { display: block; height: 100%; background: var(--ok); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; max-width: 92%; padding: 11px 16px; border-radius: 12px; background: #263330; color: #fff; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .toast.err { background: var(--err); }
+  .toast.warn { background: #8a5200; }
+  .browser-guide { background: var(--warn-soft); color: var(--warn); padding: 12px; border-radius: 12px; font-size: 14px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="fatal" class="fatal" hidden></div>
+
+<!-- 登入 -->
+<section id="viewLogin" class="login" hidden>
+  <div class="wrap" style="width:100%">
+    <div class="box">
+      <h1>義工報到系統</h1>
+      <p class="sub">請輸入你的姓名與通行碼</p>
+      <div id="inAppGuide" class="browser-guide" hidden>你正在 App 內建的瀏覽器裡，相機可能打不開。請點右上角選單，選「用瀏覽器開啟」（iPhone 用 Safari，Android 用 Chrome）。</div>
+      <div id="apiField">
+        <label class="f" for="inApi">系統網址</label>
+        <input id="inApi" class="t" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+        <div class="hint">由活動負責人提供。用負責人給的報到連結打開，這一欄會自動填好。</div>
+      </div>
+      <label class="f" for="inOp">操作人姓名</label>
+      <input id="inOp" class="t" type="text" autocomplete="name" maxlength="30" placeholder="例如：王小明">
+      <label class="f" for="inPass">通行碼</label>
+      <input id="inPass" class="t" type="password" autocomplete="current-password" maxlength="40">
+      <div style="margin-top:18px"><button id="btnLogin" class="btn primary block">登入</button></div>
+      <div id="loginMsg" class="msg err" hidden></div>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:14px">v<span id="verLogin"></span></p>
+  </div>
+</section>
+
+<!-- 主畫面 -->
+<section id="viewMain" hidden>
+  <header class="top">
+    <div class="row">
+      <h1 id="actName">義工報到</h1>
+      <span id="netPill" class="pill">同步中</span>
+      <button id="btnStats" class="iconbtn" aria-label="統計">統計</button>
+      <button id="btnMenu" class="iconbtn" aria-label="選單">⋯</button>
+    </div>
+    <div id="menu" class="menu" hidden>
+      <button id="mSync">立即同步</button>
+      <button id="mLink">複製報到連結</button>
+      <button id="mWalkin">現場新增</button>
+      <button id="mLogout">登出</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="sub"><span>操作人：<b id="opName"></b></span><span id="countLine"></span></div>
+    <div id="errBanner" class="banner err" hidden></div>
+    <details id="warnBanner" class="banner warn" hidden><summary></summary><ul></ul></details>
+
+    <button id="btnScan" class="scanbtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>
+      掃描條碼
+    </button>
+    <div class="searchbox">
+      <input id="inSearch" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="輸入學代、姓名或手機末 3 碼">
+      <button id="btnClear" class="clear" aria-label="清除" hidden>×</button>
+    </div>
+    <div id="results"></div>
+
+    <h2 class="sec">本機最近報到</h2>
+    <div id="recent"></div>
+  </div>
+</section>
+
+<!-- 人員卡片 -->
+<div id="cardOverlay" class="overlay" hidden>
+  <div class="sheet pcard">
+    <button class="close" data-close="cardOverlay" aria-label="關閉">×</button>
+    <div id="cardBody"></div>
+    <div class="actions">
+      <button class="btn" data-close="cardOverlay">取消</button>
+      <button id="btnDoCheckin" class="btn primary">報到</button>
+    </div>
+  </div>
+</div>
+
+<!-- 報到結果 -->
+<div id="resultOverlay" class="overlay" hidden>
+  <div class="sheet">
+    <div id="resultBody"></div>
+    <div class="actions">
+      <button id="btnResultDone" class="btn">完成</button>
+      <button id="btnResultScan" class="btn primary">繼續掃描</button>
+    </div>
+  </div>
+</div>
+
+<!-- 現場新增 -->
+<div id="walkinOverlay" class="overlay" hidden>
+  <div class="sheet">
+    <button class="close" data-close="walkinOverlay" aria-label="關閉">×</button>
+    <h3>現場新增義工</h3>
+    <p class="hint" style="margin-top:-4px">名單上找不到的人才用這裡。新增後會同時完成報到，後台標示「待確認」。</p>
+    <label class="f" for="wName">姓名（必填）</label>
+    <input id="wName" class="t" maxlength="30" autocomplete="off">
+    <label class="f" for="wPhone">手機（必填）</label>
+    <input id="wPhone" class="t" type="tel" inputmode="tel" maxlength="20" autocomplete="off">
+    <label class="f" for="wGroup">組別（必填）</label>
+    <select id="wGroup" class="t"></select>
+    <label class="f" for="wCode">學員代號（有才填）</label>
+    <input id="wCode" class="t" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="TW 加 8 位數字，沒有就留空">
+    <div id="walkinMsg" class="msg err" hidden></div>
+    <div class="actions">
+      <button class="btn" data-close="walkinOverlay">取消</button>
+      <button id="btnWalkinSubmit" class="btn primary">新增並報到</button>
+    </div>
+  </div>
+</div>
+
+<!-- 統計 -->
+<div id="statsOverlay" class="overlay" hidden>
+  <div class="sheet">
+    <button class="close" data-close="statsOverlay" aria-label="關閉">×</button>
+    <h3>各組報到</h3>
+    <div id="statsBody"></div>
+  </div>
+</div>
+
+<!-- 掃描 -->
+<div id="scanOverlay" class="scanbox" hidden>
+  <div class="stage">
+    <video id="scanVideo" muted playsinline hidden></video>
+    <div id="h5reader" hidden></div>
+    <div id="scanFrame" class="frame" hidden></div>
+  </div>
+  <div class="bar">
+    <div id="scanStatus" class="status"></div>
+    <div class="actions">
+      <button id="btnPhoto" class="btn">拍照辨識</button>
+      <button id="btnScanClose" class="btn">關閉</button>
+    </div>
+  </div>
+</div>
+<input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+<div id="photoReader" hidden></div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+'use strict';
+/* 義工報到系統　前端（放在 GitHub Pages）
+   後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。 */
+(function () {
+  var VERSION = '1.0.0';
+  var TZ = 'Asia/Taipei';
+  var CODE_RE = /^TW\d{8}$/;
+  var TMP_RE = /^TMP-\d+$/;
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- 錯誤一律顯示在畫面上 ---------- */
+  window.addEventListener('error', function (e) { showFatal('程式錯誤：' + (e.message || e)); });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason; showFatal('程式錯誤：' + ((r && r.message) || r));
+  });
+  function showFatal(m) { var el = $('fatal'); el.textContent = m + '（請重新整理頁面）'; el.hidden = false; }
+
+  /* ---------- 本機儲存（讀不到也不壞） ---------- */
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 空間不足或無痕模式 */ } },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) { /* 略過 */ } },
+  };
+  var K = { api: 'vc1:api', op: 'vc1:op', pass: 'vc1:pass', device: 'vc1:device', queue: 'vc1:queue', recent: 'vc1:recent' };
+  function dataKey() { return 'vc1:data:' + hash(S.api); }
+
+  /* ---------- 狀態 ---------- */
+  var S = {
+    api: '', op: '', pass: '', device: '',
+    config: null, people: [], byCode: {}, ver: '', checkins: {}, groups: [], errors: [], warnings: [],
+    online: true, syncing: false, lastSync: '', queue: [], recent: [],
+    current: null, fromScanner: false,
+  };
+
+  /* ---------- 工具 ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function hash(s) { var h = 5381; s = String(s || ''); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function rand(n) { var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + '-' + rand(8) + '-' + rand(8);
+  }
+  function parts(d) {
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+    var o = {}; p.forEach(function (x) { o[x.type] = x.value; }); return o;
+  }
+  function taipeiDate(d) { var o = parts(d || new Date()); return o.year + '/' + o.month + '/' + o.day; }
+  function fmtTs(ms) { var o = parts(new Date(ms)); return o.year + '/' + o.month + '/' + o.day + ' ' + o.hour + ':' + o.minute + ':' + o.second; }
+  function hhmm(ms) { var o = parts(new Date(ms)); return o.hour + ':' + o.minute; }
+  function normCode(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase(); }
+  function digits(s) { return String(s == null ? '' : s).replace(/\D/g, ''); }
+  function validApi(u) { return /^https:[\/][\/]script\.google\.com[\/](macros|a[\/]macros[\/][^\/]+)[\/]s[\/][A-Za-z0-9_-]+[\/](exec|dev)$/.test(String(u || '').trim()); }
+  function groupOrder(g) { var m = String(g || '').trim().match(/^(\d+(\.\d+)?)/); return m ? Number(m[1]) : 9999; }
+
+  var toastTimer = 0;
+  function toast(m, type, ms) {
+    var el = $('toast'); el.textContent = m; el.className = 'toast' + (type ? ' ' + type : ''); el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, ms || (type === 'err' ? 6000 : 3500));
+  }
+
+  var audioCtx = null;
+  function beep() {
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* 略過 */ }
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 1200; g.gain.value = 0.08; o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.09);
+    } catch (e) { /* 沒有音效也沒關係 */ }
+  }
+
+  /* ---------- 與後端溝通 ---------- */
+  function callApi(action, payload, timeoutMs) {
+    var body = { action: action, pass: S.pass, op: S.op, device: S.device };
+    if (payload) Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 25000);
+    return fetch(S.api, {
+      method: 'POST', redirect: 'follow', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      signal: ctrl ? ctrl.signal : undefined,
+    }).then(function (res) { return res.text(); }).then(function (text) {
+      clearTimeout(timer);
+      try { return JSON.parse(text); } catch (e) {
+        var err = new Error('伺服器回應的不是資料。請確認系統網址正確，且部署時存取權設為「任何人」');
+        err.server = true; throw err;
+      }
+    }, function (e) {
+      clearTimeout(timer);
+      var err = new Error(e && e.name === 'AbortError' ? '連線逾時' : '網路連線失敗');
+      err.network = true; throw err;
+    });
+  }
+
+  /* ---------- 名單與快取 ---------- */
+  function indexPeople() {
+    S.byCode = {};
+    S.people.forEach(function (p) { if (p.c && !S.byCode[p.c]) S.byCode[p.c] = p; });
+  }
+  function saveCache() {
+    store.set(dataKey(), { config: S.config, people: S.people, ver: S.ver, checkins: S.checkins, groups: S.groups, errors: S.errors, warnings: S.warnings, lastSync: S.lastSync });
+  }
+  function loadCache() {
+    var d = store.get(dataKey(), null);
+    if (!d) return;
+    S.config = d.config; S.people = d.people || []; S.ver = d.ver || ''; S.checkins = d.checkins || {};
+    S.groups = d.groups || []; S.errors = d.errors || []; S.warnings = d.warnings || []; S.lastSync = d.lastSync || '';
+    indexPeople();
+  }
+  function saveQueue() { store.set(K.queue, S.queue); }
+  function saveRecent() { store.set(K.recent, S.recent.slice(0, 30)); }
+
+  function applySync(d) {
+    S.config = d.config; S.errors = d.errors || []; S.warnings = d.warnings || []; S.groups = d.groups || [];
+    if (d.people) { S.people = d.people; S.ver = d.ver; indexPeople(); }
+    var map = {};
+    (d.checkins || []).forEach(function (c) { map[c.c] = { tm: c.tm, op: c.op }; });
+    S.checkins = map;
+    S.lastSync = hhmm(Date.now());
+    S.online = true;
+    saveCache();
+    renderAll();
+  }
+
+  function myQueue() { return S.queue.filter(function (q) { return q.api === S.api; }); }
+  function pendingCheckin(code) {
+    for (var i = 0; i < S.queue.length; i++) {
+      var q = S.queue[i];
+      if (q.api === S.api && q.type === 'checkin' && q.code === code) return q;
+    }
+    return null;
+  }
+  function arrival(code) {
+    if (S.checkins[code]) return S.checkins[code];
+    var q = pendingCheckin(code);
+    if (q) return { tm: fmtTs(q.ts), op: S.op, pending: true };
+    return null;
+  }
+
+  /* ---------- 同步與送出 ---------- */
+  function syncNow(manual) {
+    if (S.syncing || !S.pass) return Promise.resolve();
+    S.syncing = true; renderStatus();
+    return callApi('sync', { ver: S.ver }).then(function (d) {
+      if (!d.ok) {
+        if (d.code === 'AUTH' || d.code === 'SETUP') { forceLogin(d.error); return; }
+        toast(d.error, 'err');
+        return;
+      }
+      applySync(d);
+      if (manual) toast('已同步');
+    }, function (e) {
+      S.online = false;
+      if (manual) toast(e.server ? e.message : '目前離線。報到會先存在手機，連線後自動送出', 'warn');
+    }).then(function () { S.syncing = false; renderStatus(); });
+  }
+
+  var flushing = false;
+  function removeQueue(uid) { S.queue = S.queue.filter(function (q) { return q.uid !== uid; }); saveQueue(); }
+  function updateRecent(uid, patch) {
+    S.recent.forEach(function (r) { if (r.uid === uid) Object.keys(patch).forEach(function (k) { r[k] = patch[k]; }); });
+    saveRecent();
+  }
+
+  function flushQueue() {
+    if (flushing || !S.pass || !myQueue().length) return Promise.resolve();
+    flushing = true;
+    var stop = false;
+    var cis = myQueue().filter(function (q) { return q.type === 'checkin'; }).slice(0, 50);
+
+    var p = Promise.resolve();
+    if (cis.length) {
+      p = callApi('checkin', { items: cis.map(function (q) { return { uid: q.uid, code: q.code, ts: q.ts }; }) }).then(function (d) {
+        if (!d.ok) { stop = queueError(d); return; }
+        S.online = true;
+        (d.results || []).forEach(function (r) {
+          var q = null;
+          cis.forEach(function (x) { if (x.uid === r.uid) q = x; });
+          if (!q) return;
+          if (r.status === 'ok') {
+            S.checkins[r.c] = { tm: r.tm, op: r.op };
+            updateRecent(q.uid, { st: 'ok' });
+          } else if (r.status === 'already') {
+            S.checkins[r.c] = { tm: r.tm, op: r.op };
+            updateRecent(q.uid, { st: 'already', msg: '已於 ' + r.tm.slice(5, 16) + ' 由 ' + r.op + ' 報到' });
+            toast((r.n || r.c) + ' 先前已由 ' + r.op + ' 報到（' + r.tm.slice(5, 16) + '），這筆不重複計算', 'warn', 6000);
+          } else {
+            updateRecent(q.uid, { st: 'fail', msg: r.msg || '報到失敗' });
+            toast(r.msg || '報到失敗', 'err');
+          }
+          removeQueue(q.uid);
+        });
+      });
+    }
+
+    return p.then(function () {
+      if (stop) return;
+      var wis = myQueue().filter(function (q) { return q.type === 'walkin'; }).slice(0, 5);
+      var chain = Promise.resolve();
+      wis.forEach(function (q) {
+        chain = chain.then(function () {
+          if (stop) return;
+          var payload = { uid: q.uid, ts: q.ts };
+          Object.keys(q.data).forEach(function (k) { payload[k] = q.data[k]; });
+          return callApi('walkin', payload).then(function (d) {
+            if (!d.ok) {
+              if (d.code === 'BUSY' || d.code === 'AUTH' || d.code === 'SETUP' || d.code === 'NO_OP') { stop = queueError(d); return; }
+              updateRecent(q.uid, { st: 'fail', msg: d.error });
+              toast('現場新增「' + q.data.name + '」沒有成功：' + d.error, 'err', 8000);
+              removeQueue(q.uid);
+              return;
+            }
+            if (d.person && !S.byCode[d.person.c]) { S.people.push(d.person); indexPeople(); S.ver = ''; }
+            if (d.c) S.checkins[d.c] = { tm: d.tm, op: d.op };
+            updateRecent(q.uid, { st: 'ok', c: d.c });
+            removeQueue(q.uid);
+          });
+        });
+      });
+      return chain;
+    }).then(function () { saveCache(); }, function (e) {
+      S.online = false;
+      if (e && e.server) toast(e.message, 'err');
+    }).then(function () { flushing = false; renderAll(); });
+  }
+
+  /** 送出時後端回報錯誤；回傳 true 表示先停止這一輪 */
+  function queueError(d) {
+    if (d.code === 'AUTH' || d.code === 'SETUP') { forceLogin(d.error); return true; }
+    if (d.code === 'BUSY') return true;
+    toast(d.error || '送出失敗', 'err');
+    return true;
+  }
+
+  /* ---------- 報名天數、提醒、回饋訊息（與後端規則相同） ---------- */
+  function daysLabel(d) {
+    var days = (S.config && S.config.days) || [];
+    if (!d || !d.length) return '未登記';
+    var out = [], i = 0;
+    while (i < d.length) {
+      var j = i;
+      while (j + 1 < d.length && d[j + 1] === d[j] + 1) j++;
+      var a = days[d[i]] ? days[d[i]].label : '?';
+      out.push(j > i ? a + '–' + (days[d[j]] ? days[d[j]].label : '?') : a);
+      i = j + 1;
+    }
+    return out.join('、');
+  }
+  function dateWarn(p) {
+    var days = (S.config && S.config.days) || [];
+    if (!days.length) return '';
+    var today = taipeiDate(), di = -1;
+    days.forEach(function (d, i) { if (d.date === today) di = i; });
+    if (di < 0) return '今天不是活動日期';
+    if (p.w) return '';
+    if (!p.d || !p.d.length) return '名單未登記出席日期';
+    if (p.d.indexOf(di) < 0) return '今天（' + days[di].label + '）不在報名日期內，報名 ' + daysLabel(p.d);
+    return '';
+  }
+  function renderMsg(p, sys) {
+    var tpl = (S.config && S.config.template) || '報到成功！{{姓名}}（{{組別}}）';
+    return tpl.replace(/\{\{\s*([^}]+?)\s*\}\}/g, function (all, k) {
+      if (k in sys) return sys[k];
+      if (k === '報名天數') return daysLabel(p.d);
+      if (p.t && k in p.t) return p.t[k];
+      if (k === '姓名') return p.n;
+      if (k === '組別') return p.g;
+      return '';
+    });
+  }
+
+  /* ---------- 查詢 ---------- */
+  function search(raw) {
+    var q = String(raw || '').trim();
+    var Q = normCode(q);
+    if (!q) return { list: [], total: 0 };
+    if (CODE_RE.test(Q) || TMP_RE.test(Q)) return { exact: S.byCode[Q] || null, code: Q, list: [], total: 0 };
+    var list;
+    if (/^\d{3,4}$/.test(Q)) {
+      var t3 = Q.slice(-3);
+      list = S.people.filter(function (p) { return p.p3 === t3; });
+    } else if (/^TW\d*$/.test(Q) || /^TMP/.test(Q)) {
+      list = S.people.filter(function (p) { return p.c.indexOf(Q) === 0; });
+    } else {
+      list = S.people.filter(function (p) { return p.n.indexOf(q) >= 0; });
+    }
+    return { list: list.slice(0, 40), total: list.length };
+  }
+
+  function handleCode(code) {
+    var r = search(code);
+    if (r.exact) { openCard(r.exact); return; }
+    if (r.code) {
+      $('inSearch').value = r.code;
+      renderResults();
+      toast('名單查無 ' + r.code, 'err');
+      return;
+    }
+    $('inSearch').value = code;
+    renderResults();
+  }
+
+  /* ---------- 畫面：主畫面 ---------- */
+  function renderAll() { renderStatus(); renderHeader(); renderBanners(); renderResults(); renderRecent(); }
+
+  function renderStatus() {
+    var pill = $('netPill'), n = myQueue().length;
+    var txt, off = false;
+    if (S.syncing && !n) txt = '同步中';
+    else if (!S.online) { txt = n ? '離線・待送 ' + n : '離線'; off = true; }
+    else if (n) txt = '待送 ' + n;
+    else txt = S.lastSync ? '已同步 ' + S.lastSync : '連線中';
+    pill.textContent = txt;
+    pill.className = 'pill' + (off ? ' off' : '');
+  }
+
+  function renderHeader() {
+    $('actName').textContent = (S.config && S.config.name) || '義工報到';
+    document.title = ((S.config && S.config.name) || '義工') + '｜報到';
+    $('opName').textContent = S.op;
+    var total = 0, arrived = 0, walk = 0;
+    S.people.forEach(function (p) {
+      if (!p.c || S.byCode[p.c] !== p) return;
+      if (p.w) { walk++; return; }
+      total++;
+      if (arrival(p.c)) arrived++;
+    });
+    walk += myQueue().filter(function (q) { return q.type === 'walkin'; }).length;
+    $('countLine').textContent = '名單已到 ' + arrived + '／' + total + (walk ? '・現場新增 ' + walk : '');
+  }
+
+  function renderBanners() {
+    var eb = $('errBanner');
+    if (S.errors.length) { eb.innerHTML = '<b>設定有錯誤，暫停報到：</b><br>' + S.errors.map(esc).join('<br>') + '<br>請通知活動負責人修正試算表。'; eb.hidden = false; }
+    else eb.hidden = true;
+    var wb = $('warnBanner');
+    if (S.warnings.length) {
+      wb.querySelector('summary').textContent = '名單提醒 ' + S.warnings.length + ' 項（不影響報到）';
+      wb.querySelector('ul').innerHTML = S.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
+      wb.hidden = false;
+    } else wb.hidden = true;
+  }
+
+  function personRow(p) {
+    var a = arrival(p.c);
+    var tag = a ? (a.pending ? '<span class="tag wait">待送出</span>' : '<span class="tag ok">已報到</span>') : '';
+    var walk = p.w ? '<span class="tag walk">現場新增</span> ' : '';
+    return '<button class="item" data-code="' + esc(p.c) + '"><div class="main"><div class="nm">' + esc(p.n) + '</div>' +
+      '<div class="meta">' + walk + esc(p.c) + '・' + esc(p.g) + (p.p3 ? '・末碼 ' + esc(p.p3) : '') + '</div></div>' + tag + '</button>';
+  }
+
+  function renderResults() {
+    var box = $('results'), q = $('inSearch').value;
+    $('btnClear').hidden = !q;
+    if (!q.trim()) { box.innerHTML = ''; return; }
+    var r = search(q);
+    if (r.code) {
+      box.innerHTML = r.exact ? '<div class="list">' + personRow(r.exact) + '</div>'
+        : '<div class="empty">名單查無 <b>' + esc(r.code) + '</b>。<br><button class="linkbtn" data-walkin="' + esc(r.code) + '">現場新增這位義工</button></div>';
+      return;
+    }
+    if (!r.list.length) {
+      box.innerHTML = '<div class="empty">找不到符合的人。<br><button class="linkbtn" data-walkin="">現場新增義工</button></div>';
+      return;
+    }
+    box.innerHTML = '<div class="list">' + r.list.map(personRow).join('') + '</div>' +
+      (r.total > r.list.length ? '<div class="hint">共 ' + r.total + ' 人，只列出前 ' + r.list.length + ' 位，請輸入更多字。</div>' : '') +
+      '<div class="hint">找不到人？<button class="linkbtn" data-walkin="">現場新增</button></div>';
+  }
+
+  function renderRecent() {
+    var box = $('recent');
+    var list = S.recent.filter(function (r) { return r.api === S.api; }).slice(0, 15);
+    if (!list.length) { box.innerHTML = '<div class="empty">還沒有報到紀錄</div>'; return; }
+    box.innerHTML = '<div class="list">' + list.map(function (r) {
+      var tag = { pending: '<span class="tag wait">待送出</span>', ok: '<span class="tag ok">完成</span>', already: '<span class="tag warn">先前已報到</span>', fail: '<span class="tag err">失敗</span>' }[r.st] || '';
+      return '<div class="item"><div class="main"><div class="nm">' + esc(r.n) + (r.walk ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
+        '<div class="meta">' + esc(r.tm) + '・' + esc(r.c || '待編號') + '・' + esc(r.g) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' + tag + '</div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- 人員卡片與報到 ---------- */
+  function openCard(p) {
+    S.current = p;
+    var a = arrival(p.c), warn = dateWarn(p);
+    var html = '<div class="nm">' + esc(p.n) + (p.w ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
+      '<dl class="grid"><dt>學員代號</dt><dd>' + esc(p.c) + '</dd><dt>組別</dt><dd>' + esc(p.g || '—') + '</dd>' +
+      '<dt>報名天數</dt><dd>' + esc(p.w ? '（現場新增）' : daysLabel(p.d)) + '</dd>' +
+      (p.p3 ? '<dt>手機末碼</dt><dd>' + esc(p.p3) + '</dd>' : '') + '</dl>';
+    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(a.tm) + ' 由 ' + esc(a.op) + (a.pending ? '（本機待送出）' : '') + '</div>';
+    else if (warn) html += '<div class="banner warn">' + esc(warn) + '（仍可報到）</div>';
+    $('cardBody').innerHTML = html;
+    var b = $('btnDoCheckin');
+    b.disabled = !!a || S.errors.length > 0;
+    b.textContent = a ? '已報到' : '報到';
+    show('cardOverlay');
+    setTimeout(function () { if (!b.disabled) b.focus(); }, 50);
+  }
+
+  function doCheckin() {
+    var p = S.current;
+    if (!p) return;
+    if (S.errors.length) { toast('設定有錯誤，暫停報到', 'err'); return; }
+    if (arrival(p.c)) { openCard(p); return; }
+    var uid = uuid(), ts = Date.now();
+    S.queue.push({ type: 'checkin', api: S.api, uid: uid, code: p.c, ts: ts });
+    saveQueue();
+    S.recent.unshift({ api: S.api, uid: uid, c: p.c, n: p.n, g: p.g, tm: hhmm(ts), st: 'pending', walk: !!p.w });
+    saveRecent();
+    hide('cardOverlay');
+    showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), dateWarn(p));
+    renderAll();
+    flushQueue();
+  }
+
+  function showResult(p, msg, warn) {
+    $('resultBody').innerHTML = '<div class="result ok"><div class="icon">✓</div><div class="nm">' + esc(p.n) + '</div>' +
+      '<div class="say">' + esc(msg) + '</div>' + (warn ? '<div class="warnline">' + esc(warn) + '</div>' : '') + '</div>';
+    $('btnResultScan').hidden = !S.fromScanner;
+    show('resultOverlay');
+    setTimeout(function () { (S.fromScanner ? $('btnResultScan') : $('btnResultDone')).focus(); }, 50);
+  }
+
+  function resultDone(scanAgain) {
+    hide('resultOverlay');
+    $('inSearch').value = '';
+    renderResults();
+    if (scanAgain) openScanner();
+    else { S.fromScanner = false; $('inSearch').focus(); }
+  }
+
+  /* ---------- 現場新增 ---------- */
+  function openWalkin(code) {
+    hide('cardOverlay');
+    $('toast').hidden = true;
+    var q = $('inSearch').value.trim();
+    $('wName').value = (!code && q && !/^[\dA-Za-z-]+$/.test(q)) ? q : '';
+    $('wPhone').value = '';
+    $('wCode').value = code || '';
+    $('wGroup').innerHTML = '<option value="">請選擇組別</option>' + S.groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    $('walkinMsg').hidden = true;
+    show('walkinOverlay');
+    setTimeout(function () { $('wName').focus(); }, 50);
+  }
+
+  function walkinErr(m) { var el = $('walkinMsg'); el.textContent = m; el.hidden = false; }
+
+  function submitWalkin() {
+    if (S.errors.length) { walkinErr('設定有錯誤，暫停報到'); return; }
+    var name = $('wName').value.trim(), phone = digits($('wPhone').value), group = $('wGroup').value, code = normCode($('wCode').value);
+    if (!name) return walkinErr('請填姓名');
+    if (phone.length < 8) return walkinErr('請填正確的手機號碼');
+    if (!group) return walkinErr('請選擇組別');
+    if (code && !CODE_RE.test(code)) return walkinErr('學員代號格式應為 TW 加 8 位數字，沒有就留空');
+    if (code && S.byCode[code]) { hide('walkinOverlay'); toast('名單上已有 ' + code + '，請直接報到', 'warn'); openCard(S.byCode[code]); return; }
+    var p3 = phone.slice(-3), same = null;
+    S.people.forEach(function (p) { if (!same && p.n === name && p.p3 === p3) same = p; });
+    if (same) { hide('walkinOverlay'); toast('名單上已有同名、手機末碼相同的人，請確認是否同一人', 'warn', 6000); openCard(same); return; }
+    var dup = null;
+    S.queue.forEach(function (q) { if (q.type === 'walkin' && q.api === S.api && q.data.name === name && digits(q.data.phone) === phone) dup = q; });
+    if (dup) return walkinErr('這位剛剛已新增，正在等待送出');
+
+    var uid = uuid(), ts = Date.now();
+    S.queue.push({ type: 'walkin', api: S.api, uid: uid, ts: ts, data: { name: name, phone: phone, group: group, code: code } });
+    saveQueue();
+    S.recent.unshift({ api: S.api, uid: uid, c: code, n: name, g: group, tm: hhmm(ts), st: 'pending', walk: true });
+    saveRecent();
+    hide('walkinOverlay');
+    var person = { c: code || '', n: name, g: group, d: [], w: 1, t: { '姓名': name, '組別': group } };
+    showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」');
+    renderAll();
+    flushQueue();
+  }
+
+  /* ---------- 統計（依手機上的資料計算） ---------- */
+  function renderStats() {
+    var days = (S.config && S.config.days) || [];
+    var today = taipeiDate(), ref = today;
+    if (days.length) {
+      if (today < days[0].date) ref = days[0].date;
+      if (today > days[days.length - 1].date) ref = days[days.length - 1].date;
+    }
+    var bigs = {}, tot = { exp: 0, arr: 0, miss: 0 };
+    S.people.forEach(function (p) {
+      if (!p.c || S.byCode[p.c] !== p) return;
+      var B = p.B || '（未分組）', F = p.F || '';
+      if (!bigs[B]) bigs[B] = { B: B, order: 9999, exp: 0, arr: 0, miss: 0, fns: {} };
+      var b = bigs[B];
+      b.order = Math.min(b.order, groupOrder(p.g));
+      if (!b.fns[F]) b.fns[F] = { F: F, order: 9999, exp: 0, arr: 0, miss: 0 };
+      var f = b.fns[F];
+      f.order = Math.min(f.order, groupOrder(p.g));
+      var arrived = !!arrival(p.c);
+      var expected = !p.w && (!days.length || !p.d.length || (days[p.d[0]] && days[p.d[0]].date <= ref));
+      [b, f, tot].forEach(function (x) {
+        if (arrived) x.arr++;
+        if (expected) x.exp++;
+        if (expected && !arrived) x.miss++;
+      });
+    });
+    var list = Object.keys(bigs).map(function (k) { return bigs[k]; }).sort(function (a, b) { return a.order - b.order || a.B.localeCompare(b.B, 'zh-Hant'); });
+    var html = '<p class="hint" style="margin-top:-4px">基準日 ' + esc(ref) + '：應到＝報名第一天在基準日以前的人；已到含現場新增與提早到的人；未到＝應到但還沒報到。點大組可展開功能組。</p>' +
+      '<table class="st"><thead><tr><th>組別</th><th>應到</th><th>已到</th><th>未到</th></tr></thead><tbody>';
+    list.forEach(function (b, i) {
+      var pct = b.exp ? Math.round((b.exp - b.miss) / b.exp * 100) : 0;
+      html += '<tr class="big" data-big="' + i + '"><td>' + esc(b.B) + '<div class="bar2"><i style="width:' + pct + '%"></i></div></td><td>' + b.exp + '</td><td>' + b.arr + '</td><td>' + b.miss + '</td></tr>';
+      var fns = Object.keys(b.fns).map(function (k) { return b.fns[k]; }).sort(function (a, c) { return a.order - c.order || a.F.localeCompare(c.F, 'zh-Hant'); });
+      if (fns.length > 1 || (fns[0] && fns[0].F)) {
+        fns.forEach(function (f) {
+          html += '<tr class="fn" data-of="' + i + '" hidden><td>' + esc(f.F || '（未分功能組）') + '</td><td>' + f.exp + '</td><td>' + f.arr + '</td><td>' + f.miss + '</td></tr>';
+        });
+      }
+    });
+    html += '<tr class="total"><td>合計</td><td>' + tot.exp + '</td><td>' + tot.arr + '</td><td>' + tot.miss + '</td></tr></tbody></table>' +
+      '<p class="hint">未到名單與用餐統計，請看試算表的「統計」分頁。資料更新於 ' + esc(S.lastSync || '—') + '。</p>';
+    $('statsBody').innerHTML = html;
+  }
+
+  /* ---------- 掃描 ---------- */
+  var scan = { mode: null, stream: null, raf: 0, det: null, h5: null, locked: false };
+
+  function scanStatus(m, err) { var el = $('scanStatus'); el.textContent = m; el.className = 'status' + (err ? ' err' : ''); }
+
+  function nativeSupported() {
+    if (!('BarcodeDetector' in window) || !BarcodeDetector.getSupportedFormats) return Promise.resolve(false);
+    return BarcodeDetector.getSupportedFormats().then(function (f) {
+      return f.indexOf('qr_code') >= 0 && f.indexOf('code_128') >= 0;
+    }, function () { return false; });
+  }
+
+  function openScanner() {
+    if (scan.mode) return;
+    scan.locked = false;
+    S.fromScanner = true;
+    $('scanOverlay').hidden = false;
+    scanStatus('啟動相機中…');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      scanStatus('這個瀏覽器無法使用相機。請改用「拍照辨識」或手動輸入', true);
+      return;
+    }
+    nativeSupported().then(function (ok) { return ok ? startNative() : startH5(); }).catch(function (e) {
+      scan.mode = null;
+      var m = e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') ? '沒有相機權限，請到瀏覽器設定允許使用相機' : '相機無法啟動（' + ((e && e.message) || e) + '）';
+      scanStatus(m + '。可改用「拍照辨識」或手動輸入', true);
+    });
+  }
+
+  function startNative() {
+    scan.mode = 'native';
+    $('h5reader').hidden = true;
+    var v = $('scanVideo');
+    v.hidden = false; $('scanFrame').hidden = false;
+    scan.det = new BarcodeDetector({ formats: ['qr_code', 'code_128'] });
+    return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (stream) {
+      if (scan.mode !== 'native') { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      scan.stream = stream;
+      v.srcObject = stream;
+      return v.play();
+    }).then(function () {
+      scanStatus('請把條碼或 QR 碼放進框內');
+      var last = 0, busy = false;
+      var loop = function (t) {
+        if (scan.mode !== 'native') return;
+        scan.raf = requestAnimationFrame(loop);
+        if (scan.locked || busy || t - last < 120 || v.readyState < 2) return;
+        last = t; busy = true;
+        scan.det.detect(v).then(function (r) {
+          busy = false;
+          if (r && r.length && r[0].rawValue) onScanned(r[0].rawValue);
+        }, function () { busy = false; });
+      };
+      scan.raf = requestAnimationFrame(loop);
+    });
+  }
+
+  function startH5() {
+    if (!window.Html5Qrcode) return Promise.reject(new Error('掃描元件沒有載入，可能是網路擋住了'));
+    scan.mode = 'h5';
+    $('scanVideo').hidden = true; $('scanFrame').hidden = true;
+    $('h5reader').hidden = false;
+    var F = window.Html5QrcodeSupportedFormats;
+    scan.h5 = new Html5Qrcode('h5reader', { formatsToSupport: [F.QR_CODE, F.CODE_128], verbose: false });
+    return scan.h5.start({ facingMode: 'environment' }, {
+      fps: 12,
+      qrbox: function (w, h) {
+        var bw = Math.max(200, Math.floor(w * 0.86));
+        var bh = Math.max(120, Math.floor(Math.min(w, h) * 0.5));
+        return { width: Math.min(bw, w), height: Math.min(bh, h) };
+      },
+    }, function (txt) { onScanned(txt); }, function () { /* 每一格沒掃到都會呼叫，略過 */ }).then(function () {
+      scanStatus('請把條碼或 QR 碼放進框內');
+    });
+  }
+
+  function stopScanner() {
+    scan.mode = null;
+    cancelAnimationFrame(scan.raf);
+    if (scan.stream) { scan.stream.getTracks().forEach(function (t) { t.stop(); }); scan.stream = null; }
+    $('scanVideo').srcObject = null;
+    var h = scan.h5; scan.h5 = null;
+    $('scanOverlay').hidden = true;
+    if (!h) return Promise.resolve();
+    return h.stop().catch(function () { /* 已停止 */ }).then(function () { try { h.clear(); } catch (e) { /* 略過 */ } });
+  }
+
+  function onScanned(raw) {
+    if (scan.locked) return;
+    scan.locked = true;
+    beep();
+    var code = normCode(raw);
+    stopScanner().then(function () { handleCode(code); });
+  }
+
+  function onPhoto(file) {
+    stopScanner().then(function () {
+      if (!window.Html5Qrcode) { toast('掃描元件沒有載入，請手動輸入', 'err'); return; }
+      toast('辨識中…');
+      var F = window.Html5QrcodeSupportedFormats;
+      var h = new Html5Qrcode('photoReader', { formatsToSupport: [F.QR_CODE, F.CODE_128], verbose: false });
+      h.scanFile(file, false).then(function (txt) {
+        try { h.clear(); } catch (e) { /* 略過 */ }
+        beep();
+        S.fromScanner = false;
+        handleCode(normCode(txt));
+      }, function () {
+        try { h.clear(); } catch (e) { /* 略過 */ }
+        toast('照片裡辨識不到條碼。請靠近一點、拍清楚，或手動輸入', 'err');
+      });
+    });
+  }
+
+  /* ---------- 面板開關 ---------- */
+  function show(id) { $(id).hidden = false; }
+  function hide(id) { $(id).hidden = true; }
+
+  /* ---------- 登入／登出 ---------- */
+  function showLogin(msg) {
+    $('viewMain').hidden = true; $('viewLogin').hidden = false;
+    $('inApi').value = S.api || '';
+    $('apiField').hidden = !!(S.api && validApi(S.api) && new URLSearchParams(location.search).get('api'));
+    $('inOp').value = S.op || '';
+    $('inPass').value = '';
+    var m = $('loginMsg');
+    if (msg) { m.textContent = msg; m.hidden = false; } else m.hidden = true;
+  }
+  function showMain() {
+    $('viewLogin').hidden = true; $('viewMain').hidden = false;
+    renderAll();
+  }
+  function forceLogin(msg) {
+    S.pass = ''; store.del(K.pass);
+    ['cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay'].forEach(hide);
+    stopScanner();
+    showLogin(msg || '請重新登入');
+  }
+
+  function doLogin() {
+    var api = $('inApi').value.trim(), op = $('inOp').value.trim(), pass = $('inPass').value.trim();
+    var m = $('loginMsg'); m.hidden = true;
+    var fail = function (t) { m.textContent = t; m.hidden = false; };
+    if (!validApi(api)) return fail('系統網址格式不對，應該是 https://script.google.com/ 開頭、/exec 結尾');
+    if (!op) return fail('請輸入操作人姓名');
+    if (!pass) return fail('請輸入通行碼');
+    var btn = $('btnLogin'); btn.disabled = true; btn.textContent = '登入中…';
+    var prevApi = S.api;
+    S.api = api; S.op = op; S.pass = pass;
+    if (prevApi !== api) { S.config = null; S.people = []; S.byCode = {}; S.ver = ''; S.checkins = {}; loadCache(); }
+    callApi('sync', { ver: S.ver }).then(function (d) {
+      if (!d.ok) { S.pass = ''; fail(d.error); return; }
+      store.set(K.api, api); store.set(K.op, op); store.set(K.pass, pass);
+      applySync(d);
+      showMain();
+      flushQueue();
+    }, function (e) {
+      S.pass = '';
+      fail(e.server ? e.message : e.message + '，請確認網路與系統網址');
+    }).then(function () { btn.disabled = false; btn.textContent = '登入'; });
+  }
+
+  function doLogout() {
+    var n = myQueue().length;
+    if (n && !confirm('還有 ' + n + ' 筆報到尚未送出，登出後要等重新登入才會送出。確定登出？')) return;
+    hide('menu');
+    S.pass = ''; store.del(K.pass);
+    showLogin();
+  }
+
+  function copyLink() {
+    hide('menu');
+    var url = location.origin + location.pathname + '?api=' + encodeURIComponent(S.api);
+    var done = function () { toast('已複製報到連結（不含通行碼）'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('請複製這個連結', url); });
+    else prompt('請複製這個連結', url);
+  }
+
+  /* ---------- 綁定事件 ---------- */
+  var searchTimer = 0;
+  function bindUI() {
+    $('verLogin').textContent = VERSION;
+    $('btnLogin').addEventListener('click', doLogin);
+    $('inPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+
+    $('btnScan').addEventListener('click', openScanner);
+    $('btnScanClose').addEventListener('click', function () { S.fromScanner = false; stopScanner(); });
+    $('btnPhoto').addEventListener('click', function () { $('photoInput').click(); });
+    $('photoInput').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (f) onPhoto(f);
+    });
+
+    var inS = $('inSearch');
+    inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 120); });
+    inS.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      S.fromScanner = false;
+      var r = search(inS.value);
+      if (r.exact) openCard(r.exact);
+      else if (r.code) { renderResults(); toast('名單查無 ' + r.code, 'err'); }
+      else if (r.list.length === 1) openCard(r.list[0]);
+      else renderResults();
+    });
+    $('btnClear').addEventListener('click', function () { inS.value = ''; renderResults(); inS.focus(); });
+
+    $('results').addEventListener('click', function (e) {
+      var w = e.target.closest('[data-walkin]');
+      if (w) { openWalkin(w.getAttribute('data-walkin')); return; }
+      var it = e.target.closest('[data-code]');
+      if (it) { S.fromScanner = false; var p = S.byCode[it.getAttribute('data-code')]; if (p) openCard(p); }
+    });
+
+    $('btnDoCheckin').addEventListener('click', doCheckin);
+    $('btnResultDone').addEventListener('click', function () { resultDone(false); });
+    $('btnResultScan').addEventListener('click', function () { resultDone(true); });
+    $('btnWalkinSubmit').addEventListener('click', submitWalkin);
+
+    document.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-close]');
+      if (c) hide(c.getAttribute('data-close'));
+      if (!e.target.closest('#menu') && !e.target.closest('#btnMenu')) hide('menu');
+    });
+    $('btnMenu').addEventListener('click', function () { $('menu').hidden = !$('menu').hidden; });
+    $('btnStats').addEventListener('click', function () { renderStats(); show('statsOverlay'); });
+    $('statsBody').addEventListener('click', function (e) {
+      var tr = e.target.closest('tr.big');
+      if (!tr) return;
+      var i = tr.getAttribute('data-big');
+      Array.prototype.forEach.call(document.querySelectorAll('tr.fn[data-of="' + i + '"]'), function (r) { r.hidden = !r.hidden; });
+    });
+    $('mSync').addEventListener('click', function () { hide('menu'); flushQueue().then(function () { return syncNow(true); }); });
+    $('mLink').addEventListener('click', copyLink);
+    $('mWalkin').addEventListener('click', function () { hide('menu'); openWalkin(''); });
+    $('mLogout').addEventListener('click', doLogout);
+  }
+
+  /* ---------- 啟動 ---------- */
+  function init() {
+    var ua = navigator.userAgent || '';
+    if (/ Line\//i.test(ua) && !/openExternalBrowser=1/.test(location.search)) {
+      location.replace(location.href.split('#')[0] + (location.search ? '&' : '?') + 'openExternalBrowser=1');
+      return;
+    }
+    if (/FBAN|FBAV|Instagram| Line\//i.test(ua)) $('inAppGuide').hidden = false;
+
+    var qApi = (new URLSearchParams(location.search).get('api') || '').trim();
+    S.device = store.get(K.device, '') || 'dev-' + rand(6);
+    store.set(K.device, S.device);
+    var savedApi = store.get(K.api, '');
+    S.api = validApi(qApi) ? qApi : savedApi;
+    S.op = store.get(K.op, '');
+    S.pass = S.api === savedApi ? store.get(K.pass, '') : '';
+    S.queue = store.get(K.queue, []);
+    S.recent = store.get(K.recent, []);
+    bindUI();
+
+    if (S.api && S.op && S.pass) {
+      loadCache();
+      showMain();
+      flushQueue().then(function () { return syncNow(false); });
+    } else {
+      if (S.api) loadCache();
+      showLogin();
+    }
+    setInterval(function () { if (!$('viewMain').hidden) syncNow(false); }, 30000);
+    setInterval(function () { if (!$('viewMain').hidden) flushQueue(); }, 5000);
+    window.addEventListener('online', function () { flushQueue().then(function () { return syncNow(false); }); });
+    window.addEventListener('offline', function () { S.online = false; renderStatus(); });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
