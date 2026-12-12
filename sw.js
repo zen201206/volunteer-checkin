@@ -1,10 +1,11 @@
-/* 義工報到系統　離線快取（Service Worker）
+/* 義工報到系統　網頁快取（Service Worker）
  * - 報到頁面：優先抓網路上的最新版，網路不通（或 4 秒沒回應）才用手機裡存的那份。
+ * - 只存網頁和掃描元件，不存名單、不存報到資料（v1.7 起名單只放在網頁記憶體）。
  * - iPhone 掃描元件、辨識核心、字型：存在手機上，之後直接用，沒網路也能掃。
  * - 後端（Google Apps Script）一律走網路，不快取。
  * 改了這個檔案或 index.html 之後，把 VERSION 改一下，手機會自動換新。
  */
-const VERSION = 'vc-1.6.0';
+const VERSION = 'vc-1.7.0';
 const PAGE = ['./', './index.html'];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js',
