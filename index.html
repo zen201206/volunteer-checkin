@@ -203,6 +203,32 @@
   .toast.err { background: var(--bad); }
   .toast.warn { background: var(--warn); }
 
+  /* 演練色條、模式標籤 */
+  .drill { max-width: 528px; margin: 8px auto 0; padding: 5px 12px; border-radius: 8px; background: repeating-linear-gradient(-45deg, #f2d58c 0 12px, #ead08a 12px 24px); color: #4a3500; font-size: 14px; font-weight: 700; text-align: center; letter-spacing: .04em; }
+  .modetag { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--c3-bg); color: var(--c3); margin-left: 6px; }
+  .banner .rowbtns { display: flex; gap: 8px; margin-top: 10px; }
+  .banner .rowbtns .btn { height: 44px; font-size: 16px; flex: 1; }
+  .banner .btn.danger { border-color: var(--bad); color: var(--bad); background: var(--card); }
+
+  /* 快速模式：掃到後在相機畫面上閃一下姓名，不關相機 */
+  .flash { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 2; min-width: 60%; max-width: 92%; padding: 14px 20px; border-radius: 16px; background: var(--ok); color: #fff; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .flash .nm { font-family: var(--f-title); font-size: 34px; line-height: 1.2; }
+  .flash .sub { font-size: 15px; opacity: .9; }
+  .scanbox .status .unsent { color: #ffb8ad; margin-left: 8px; }
+
+  /* 用餐表 */
+  table.meal { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 4px -6px 0; font-variant-numeric: tabular-nums; }
+  table.meal th { font-size: 14px; color: var(--mute); font-weight: 700; text-align: center; }
+  table.meal th.day { text-align: left; font-size: 17px; color: var(--ink); white-space: nowrap; }
+  table.meal td { text-align: center; }
+  .mc { width: 100%; min-width: 58px; height: 58px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--mute); font-size: 17px; font-weight: 800; position: relative; }
+  .mc[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .mc.changed { box-shadow: 0 0 0 3px var(--c2); }
+  .mc .late { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-weight: 700; white-space: nowrap; }
+  .mna { color: var(--line); font-size: 20px; }
+  .legend { font-size: 14px; color: var(--mute); margin-top: 14px; line-height: 1.7; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -247,6 +273,7 @@
       <button id="btnStats" class="iconbtn" aria-label="統計">統計</button>
       <button id="btnMenu" class="iconbtn" aria-label="選單">⋯</button>
     </div>
+    <div id="drillBar" class="drill" hidden>演練模式・正式活動前會清除資料</div>
     <div id="menu" class="menu" hidden>
       <button id="mSync">立即同步</button>
       <button id="mLink">複製報到連結</button>
@@ -255,8 +282,10 @@
     </div>
   </header>
   <div class="wrap">
-    <div class="opline"><span>操作人 <b id="opName"></b></span><span id="countLine"></span></div>
-    <div class="progress" aria-hidden="true"><i id="progFill"></i></div>
+    <div class="opline"><span>操作人 <b id="opName"></b><span id="modeTag" class="modetag"></span></span><span id="countLine"></span></div>
+    <div id="progWrap" class="progress" aria-hidden="true"><i id="progFill"></i></div>
+    <div id="unsentBanner" class="banner err" hidden></div>
+    <div id="openBanner" class="banner warn" hidden></div>
     <div id="errBanner" class="banner err" hidden></div>
     <details id="warnBanner" class="banner warn" hidden><summary></summary><ul></ul></details>
 
@@ -270,7 +299,7 @@
     </div>
     <div id="results"></div>
 
-    <h2 class="sec">本機最近報到</h2>
+    <h2 class="sec">這支手機最近報到</h2>
     <div id="recent"></div>
   </div>
 </section>
@@ -295,6 +324,7 @@
     <div class="actions">
       <button id="btnResultDone" class="btn">完成</button>
       <button id="btnResultScan" class="btn primary">繼續掃描</button>
+      <button id="btnResultMeal" class="btn primary" hidden>填寫用餐</button>
     </div>
   </div>
 </div>
@@ -321,6 +351,30 @@
   </div>
 </div>
 
+<!-- 用餐表（自行模式） -->
+<div id="mealOverlay" class="overlay" hidden>
+  <div class="sheet">
+    <button class="close" data-close="mealOverlay" aria-label="關閉">×</button>
+    <h3 id="mealTitle">用餐</h3>
+    <p class="hint" style="margin-top:-4px">點格子切換：綠色＝要用餐。預設是報名時的登記，有異動再改，可以重複回報，以最後一次為準。</p>
+    <div id="mealBody"></div>
+    <div id="mealMsg" class="msg err" hidden></div>
+    <div class="actions">
+      <button class="btn" data-close="mealOverlay">取消</button>
+      <button id="btnMealSubmit" class="btn primary">送出用餐</button>
+    </div>
+  </div>
+</div>
+
+<!-- 閒置提醒 -->
+<div id="idleOverlay" class="overlay" hidden style="align-items:center">
+  <div class="sheet" style="border-radius:22px;margin:16px">
+    <h3>即將自動登出</h3>
+    <p id="idleText" style="font-size:18px">已閒置 19 分鐘，1 分鐘後會自動登出並清除手機上的資料。</p>
+    <div class="actions"><button id="btnIdleStay" class="btn primary">繼續使用</button></div>
+  </div>
+</div>
+
 <!-- 統計 -->
 <div id="statsOverlay" class="overlay" hidden>
   <div class="sheet">
@@ -334,10 +388,12 @@
 <div id="scanOverlay" class="scanbox" hidden>
   <div class="stage">
     <video id="scanVideo" muted playsinline autoplay></video>
+    <div id="scanFlash" class="flash" hidden></div>
     <div id="scanFrame" class="frame"><i></i><i></i><i></i><i></i><span class="laser"></span></div>
   </div>
   <div class="bar">
     <div id="scanStatus" class="status"></div>
+    <div id="scanUnsent" class="status err" style="margin-top:-8px"></div>
     <div class="actions">
       <button id="btnTorch" class="btn" hidden>手電筒</button>
       <button id="btnScanClose" class="btn">關閉</button>
@@ -350,39 +406,65 @@
 <script>
 'use strict';
 /* 義工報到系統　前端（放在 GitHub Pages）
-   後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。 */
+   後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
+   v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '1.6.0';
+  var VERSION = '1.7.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
+  var IDLE_MS = 20 * 60000;      /* 閒置 20 分鐘自動登出 */
+  var IDLE_WARN_MS = 19 * 60000; /* 第 19 分鐘先提醒 */
+  var MODE = { FAST: '快速', FULL: '完整', SELF: '自行' };
 
   function $(id) { return document.getElementById(id); }
 
-  /* ---------- 錯誤一律顯示在畫面上 ---------- */
-  window.addEventListener('error', function (e) { showFatal('程式錯誤：' + (e.message || e)); });
+  /* ---------- 錯誤一律顯示在畫面上，也回報到試算表 ---------- */
+  window.addEventListener('error', function (e) {
+    var m = e.message || String(e);
+    report('程式錯誤', m + (e.lineno ? '（第 ' + e.lineno + ' 行）' : ''));
+    showFatal('程式錯誤：' + m);
+  });
   window.addEventListener('unhandledrejection', function (e) {
-    var r = e.reason; showFatal('程式錯誤：' + ((r && r.message) || r));
+    var r = e.reason, m = (r && r.message) || String(r);
+    report('程式錯誤', m);
+    showFatal('程式錯誤：' + m);
   });
   function showFatal(m) { var el = $('fatal'); el.textContent = m + '（請重新整理頁面）'; el.hidden = false; }
 
-  /* ---------- 本機儲存（讀不到也不壞） ---------- */
+  /* ---------- 本機儲存：只存系統網址、操作人姓名、裝置編號（不存名單和通行碼） ---------- */
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 空間不足或無痕模式 */ } },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) { /* 略過 */ } },
   };
-  var K = { api: 'vc1:api', op: 'vc1:op', pass: 'vc1:pass', device: 'vc1:device', queue: 'vc1:queue', recent: 'vc1:recent' };
-  function dataKey() { return 'vc1:data:' + hash(S.api); }
+  var K = { api: 'vc1:api', op: 'vc1:op', device: 'vc1:device' };
+  /** 舊版（v1.6 以前）存在手機裡的名單、待送、最近報到、通行碼：一律清掉 */
+  function purgeOldData() {
+    try {
+      var del = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^vc1:(data:|queue$|recent$|pass$)/.test(k)) del.push(k);
+      }
+      del.forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) { /* 略過 */ }
+  }
 
-  /* ---------- 狀態 ---------- */
+  /* ---------- 狀態（全部在記憶體，登出或關掉網頁就消失） ---------- */
   var S = {
     api: '', op: '', pass: '', device: '',
+    mode: '', status: '', open: 'open',
     config: null, people: [], byCode: {}, ver: '', checkins: {}, groups: [], errors: [], warnings: [],
-    online: true, syncing: false, lastSync: '', queue: [], recent: [],
+    online: true, syncing: false, lastSync: '', outbox: [], recent: [],
     current: null, fromScanner: false,
-    logN: -1, logRev: '', merged: {}, resultUid: '', autoTimer: 0, wake: null,
+    logN: -1, logRev: '', merged: {}, resultUid: '', resultCode: '', autoTimer: 0, wake: null,
+    find: { q: '', seq: 0, list: [], total: 0, exact: false, loading: false, err: '' },
+    meal: null, lastActive: Date.now(), idleShown: false,
+    errQ: [], errSeen: {}, errSending: false,
   };
+  function isSelf() { return S.mode === MODE.SELF; }
+  function isFast() { return S.mode === MODE.FAST; }
 
   /* ---------- 工具 ---------- */
   function esc(s) {
@@ -390,7 +472,6 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function hash(s) { var h = 5381; s = String(s || ''); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function rand(n) { var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -400,7 +481,6 @@
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d);
     var o = {}; p.forEach(function (x) { o[x.type] = x.value; }); return o;
   }
-  function taipeiDate(d) { var o = parts(d || new Date()); return o.year + '/' + o.month + '/' + o.day; }
   function fmtTs(ms) { var o = parts(new Date(ms)); return o.year + '/' + o.month + '/' + o.day + ' ' + o.hour + ':' + o.minute + ':' + o.second; }
   function hhmm(ms) { var o = parts(new Date(ms)); return o.hour + ':' + o.minute; }
   function nfkc(s) { s = String(s == null ? '' : s); try { return s.normalize('NFKC'); } catch (e) { return s; } }
@@ -422,6 +502,26 @@
   function toast(m, type, ms) {
     var el = $('toast'); el.textContent = m; el.className = 'toast' + (type ? ' ' + type : ''); el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, ms || (type === 'err' ? 6000 : 3500));
+  }
+
+  /* ---------- 錯誤回報：記到試算表「錯誤紀錄」分頁（同一個錯誤 5 分鐘只記一次） ---------- */
+  function report(type, msg) {
+    try {
+      var key = type + '|' + msg, now = Date.now();
+      if (S.errSeen[key] && now - S.errSeen[key] < 5 * 60000) return;
+      S.errSeen[key] = now;
+      S.errQ.push({ ts: now, type: type, msg: String(msg).slice(0, 500), ua: navigator.userAgent, v: VERSION });
+      if (S.errQ.length > 30) S.errQ.splice(0, S.errQ.length - 30);
+      setTimeout(flushErrors, 300);
+    } catch (e) { /* 回報失敗不影響操作 */ }
+  }
+  function flushErrors() {
+    if (S.errSending || !S.pass || !S.api || !S.errQ.length) return;
+    S.errSending = true;
+    var items = S.errQ.splice(0, 10);
+    callApi('log', { items: items }, 15000).then(function () { /* 已記錄 */ }, function () {
+      S.errQ = items.concat(S.errQ).slice(0, 30); /* 沒網路：等下次再送 */
+    }).then(function () { S.errSending = false; });
   }
 
   /* ---------- 聲音與震動：不看螢幕也分得出結果 ----------
@@ -468,173 +568,184 @@
       signal: ctrl ? ctrl.signal : undefined,
     }).then(function (res) { return res.text(); }).then(function (text) {
       clearTimeout(timer);
-      try { return JSON.parse(text); } catch (e) {
+      var d;
+      try { d = JSON.parse(text); } catch (e) {
         var err = new Error('伺服器回應的不是資料。請確認系統網址正確，且部署時存取權設為「任何人」');
-        err.server = true; throw err;
+        err.server = true;
+        if (action !== 'log') report('後端回應異常', action + '：' + String(text).slice(0, 120));
+        throw err;
       }
+      S.online = true;
+      if (d && !d.ok && d.code === 'ERROR' && action !== 'log') report('後端錯誤', action + '：' + d.error);
+      return d;
     }, function (e) {
       clearTimeout(timer);
+      S.online = false;
       var err = new Error(e && e.name === 'AbortError' ? '連線逾時' : '網路連線失敗');
-      err.network = true; throw err;
+      err.network = true;
+      if (action !== 'log') report('網路', action + '：' + err.message);
+      throw err;
     });
   }
 
-  /* ---------- 名單與快取 ---------- */
+  /**
+   * 後端回報的共通錯誤：回傳 true 表示已處理（畫面已切換）
+   * AUTH／SETUP → 重新登入；ENDED → 活動已結束，登出並清除；BAD_MODE → 模式改了，重新登入；CLOSED → 自行報到不在開放時間
+   */
+  function commonFail(d) {
+    if (!d || d.ok) return false;
+    if (d.code === 'AUTH' || d.code === 'SETUP') { endSession(d.error); return true; }
+    if (d.code === 'ENDED') { endSession('活動已結束，報到系統已關閉。'); return true; }
+    if (d.code === 'BAD_MODE') { endSession('報到模式已變更，請重新登入。'); return true; }
+    if (d.code === 'CLOSED') { toast(d.error, 'warn', 6000); syncNow(false); return true; }
+    return false;
+  }
+
+  /* ---------- 名單（只在記憶體） ---------- */
   function indexPeople() {
     S.byCode = {};
     S.people.forEach(function (p) { p._n = normName(p.n); if (p.c && !S.byCode[p.c]) S.byCode[p.c] = p; });
   }
-  function saveCache() {
-    store.set(dataKey(), { config: S.config, people: S.people, ver: S.ver, checkins: S.checkins, groups: S.groups, errors: S.errors, warnings: S.warnings, lastSync: S.lastSync, logN: S.logN, logRev: S.logRev, merged: S.merged });
+  function clearData() {
+    S.config = null; S.people = []; S.byCode = {}; S.ver = ''; S.checkins = {}; S.groups = []; S.errors = []; S.warnings = [];
+    S.outbox = []; S.recent = []; S.current = null; S.logN = -1; S.logRev = ''; S.merged = {}; S.meal = null;
+    S.find = { q: '', seq: 0, list: [], total: 0, exact: false, loading: false, err: '' };
+    S.mode = ''; S.status = ''; S.open = 'open'; S.lastSync = '';
   }
-  function loadCache() {
-    var d = store.get(dataKey(), null);
-    if (!d) return;
-    S.config = d.config; S.people = d.people || []; S.ver = d.ver || ''; S.checkins = d.checkins || {};
-    S.groups = d.groups || []; S.errors = d.errors || []; S.warnings = d.warnings || []; S.lastSync = d.lastSync || '';
-    S.logN = typeof d.logN === 'number' ? d.logN : -1; S.logRev = d.logRev || ''; S.merged = d.merged || {};
-    indexPeople();
-  }
-  function saveQueue() { store.set(K.queue, S.queue); }
-  function saveRecent() { store.set(K.recent, S.recent.slice(0, 30)); }
 
   /** 完整同步：全部換新；輕量同步（d.light）：只加上新增的報到 */
   function applySync(d) {
+    var mode = d.config ? d.config.mode : d.mode;
+    if (S.mode && mode && mode !== S.mode) { endSession('報到模式已改為「' + mode + '」，請重新登入。'); return false; }
+    if (d.status || (d.config && d.config.status)) S.status = d.status || d.config.status;
+    if (d.open) S.open = d.open;
     if (d.light) {
       (d.add || []).forEach(function (a) {
         var c = S.merged[a.c] || a.c;
         if (!S.checkins[c]) S.checkins[c] = { tm: a.tm, op: a.op };
       });
     } else {
+      S.mode = d.config.mode || MODE.FULL;
       S.config = d.config; S.errors = d.errors || []; S.warnings = d.warnings || []; S.groups = d.groups || [];
       if (d.people) { S.people = d.people; indexPeople(); }
-      S.merged = d.merged || {};
-      var map = {};
-      (d.checkins || []).forEach(function (c) { map[c.c] = { tm: c.tm, op: c.op }; });
-      S.checkins = map;
-      S.ver = d.ver || ''; S.logRev = d.logRev || '';
+      if (!isSelf()) {
+        S.merged = d.merged || {};
+        var map = {};
+        (d.checkins || []).forEach(function (c) { map[c.c] = { tm: c.tm, op: c.op }; });
+        S.checkins = map;
+        S.logRev = d.logRev || '';
+      }
+      S.ver = d.ver || '';
     }
     if (typeof d.logN === 'number') S.logN = d.logN;
     S.lastSync = hhmm(Date.now());
-    S.online = true;
-    saveCache();
     renderAll();
+    return true;
   }
 
-  function myQueue() { return S.queue.filter(function (q) { return q.api === S.api; }); }
-  function pendingCheckin(code) {
-    for (var i = 0; i < S.queue.length; i++) {
-      var q = S.queue[i];
-      if (q.api === S.api && q.type === 'checkin' && q.code === code) return q;
-    }
+  function outItem(code) {
+    for (var i = 0; i < S.outbox.length; i++) if (S.outbox[i].code === code) return S.outbox[i];
     return null;
   }
-  function arrival(code) {
+  /** 這個人是否已報到（含這支手機剛送、還在送或送不出去的） */
+  function arrival(p) {
+    var code = typeof p === 'string' ? p : p.c;
     if (S.checkins[code]) return S.checkins[code];
-    var q = pendingCheckin(code);
-    if (q) return { tm: fmtTs(q.ts), op: S.op, pending: true };
+    if (typeof p === 'object' && p.ck) return p.ck;
+    var q = outItem(code);
+    if (q) return { tm: fmtTs(q.ts), op: S.op, pending: true, fail: q.st === 'fail' };
     return null;
   }
 
-  /* ---------- 同步與送出 ---------- */
+  /* ---------- 同步 ---------- */
   function syncNow(manual) {
     if (S.syncing || !S.pass) return Promise.resolve();
     S.syncing = true; renderStatus();
     return callApi('sync', { ver: S.ver, logRev: S.logRev, logN: S.logN }).then(function (d) {
       if (!d.ok) {
-        if (d.code === 'AUTH' || d.code === 'SETUP') { forceLogin(d.error); return; }
+        if (commonFail(d)) return;
         toast(d.error, 'err');
         return;
       }
-      applySync(d);
-      if (manual) toast('已同步');
+      if (applySync(d) && manual) toast('已同步');
     }, function (e) {
-      S.online = false;
-      if (manual) toast(e.server ? e.message : '目前離線。報到會先存在手機，連線後自動送出', 'warn');
+      if (manual) toast(e.server ? e.message : '網路異常，無法同步', 'warn');
     }).then(function () { S.syncing = false; renderStatus(); });
   }
 
-  var flushing = false;
-  function removeQueue(uid) { S.queue = S.queue.filter(function (q) { return q.uid !== uid; }); saveQueue(); }
+  /* ---------- 送出（快速、完整模式）：一筆一送，送不出去就列入「未送出」，不會暗中存著 ---------- */
   function updateRecent(uid, patch) {
     S.recent.forEach(function (r) { if (r.uid === uid) Object.keys(patch).forEach(function (k) { r[k] = patch[k]; }); });
-    saveRecent();
     if (uid === S.resultUid) updateResultState();
   }
+  function hasOut(uid) { return S.outbox.some(function (q) { return q.uid === uid; }); }
+  function dropOut(uid) { S.outbox = S.outbox.filter(function (q) { return q.uid !== uid; }); }
+  function failedOut() { return S.outbox.filter(function (q) { return q.st === 'fail'; }); }
 
-  function flushQueue() {
-    if (flushing || !S.pass || !myQueue().length) return Promise.resolve();
-    flushing = true;
-    var stop = false;
-    var cis = myQueue().filter(function (q) { return q.type === 'checkin'; }).slice(0, 50);
-
-    var p = Promise.resolve();
-    if (cis.length) {
-      p = callApi('checkin', { items: cis.map(function (q) { return { uid: q.uid, code: q.code, ts: q.ts }; }) }).then(function (d) {
-        if (!d.ok) { stop = queueError(d); return; }
-        S.online = true;
-        (d.results || []).forEach(function (r) {
-          var q = null;
-          cis.forEach(function (x) { if (x.uid === r.uid) q = x; });
-          if (!q) return;
-          if (r.status === 'ok') {
-            S.checkins[r.c] = { tm: r.tm, op: r.op };
-            updateRecent(q.uid, { st: 'ok' });
-          } else if (r.status === 'already') {
-            S.checkins[r.c] = { tm: r.tm, op: r.op };
-            updateRecent(q.uid, { st: 'already', msg: '已於 ' + r.tm.slice(5, 16) + ' 由 ' + r.op + ' 報到' });
-            sound('already');
-            if (q.uid !== S.resultUid) toast((r.n || r.c) + ' 先前已由 ' + r.op + ' 報到（' + r.tm.slice(5, 16) + '），這筆不重複計算', 'warn', 6000);
-          } else if (r.status === 'revoked') {
-            updateRecent(q.uid, { st: 'undone' });
-          } else {
-            updateRecent(q.uid, { st: 'fail', msg: r.msg || '報到失敗' });
-            sound('error');
-            toast(r.msg || '報到失敗', 'err');
-          }
-          removeQueue(q.uid);
-        });
-      });
-    }
-
-    return p.then(function () {
-      if (stop) return;
-      var wis = myQueue().filter(function (q) { return q.type === 'walkin'; }).slice(0, 5);
-      var chain = Promise.resolve();
-      wis.forEach(function (q) {
-        chain = chain.then(function () {
-          if (stop) return;
-          var payload = { uid: q.uid, ts: q.ts };
-          Object.keys(q.data).forEach(function (k) { payload[k] = q.data[k]; });
-          return callApi('walkin', payload).then(function (d) {
-            if (!d.ok) {
-              if (d.code === 'BUSY' || d.code === 'AUTH' || d.code === 'SETUP' || d.code === 'NO_OP') { stop = queueError(d); return; }
-              updateRecent(q.uid, { st: 'fail', msg: d.error });
-              toast('現場新增「' + q.data.name + '」沒有成功：' + d.error, 'err', 8000);
-              removeQueue(q.uid);
-              return;
-            }
-            if (d.status === 'revoked') { updateRecent(q.uid, { st: 'undone' }); removeQueue(q.uid); return; }
-            if (d.person && !S.byCode[d.person.c]) { S.people.push(d.person); indexPeople(); S.ver = ''; }
-            if (d.c) S.checkins[d.c] = { tm: d.tm, op: d.op };
-            updateRecent(q.uid, { st: 'ok', c: d.c });
-            removeQueue(q.uid);
-          });
-        });
-      });
-      return chain;
-    }).then(function () { saveCache(); }, function (e) {
-      S.online = false;
-      if (e && e.server) toast(e.message, 'err');
-    }).then(function () { flushing = false; renderAll(); });
+  function sendItem(q) {
+    q.st = 'sending'; q.err = '';
+    updateRecent(q.uid, { st: 'pending', msg: '' });
+    renderStatus(); renderUnsent();
+    var req = q.type === 'checkin'
+      ? callApi('checkin', { items: [{ uid: q.uid, code: q.code, ts: q.ts }] })
+      : callApi('walkin', Object.assign({ uid: q.uid, ts: q.ts }, q.data));
+    return req.then(function (d) {
+      if (!d.ok) {
+        if (commonFail(d)) return;
+        if (d.code === 'BUSY' || d.code === 'ERROR') { markFail(q, d.error || '系統忙碌'); return; }
+        /* 資料問題（例如現場新增重複）：不再重送 */
+        dropOut(q.uid);
+        updateRecent(q.uid, { st: 'fail', msg: d.error });
+        sound('error');
+        toast((q.type === 'walkin' ? '現場新增「' + q.data.name + '」沒有成功：' : '') + (d.error || '送出失敗'), 'err', 8000);
+        return;
+      }
+      if (q.type === 'walkin') { onWalkinDone(q, d); return; }
+      var r = (d.results || [])[0] || {};
+      dropOut(q.uid);
+      if (r.status === 'ok') {
+        S.checkins[r.c] = { tm: r.tm, op: r.op };
+        updateRecent(q.uid, { st: 'ok' });
+      } else if (r.status === 'already') {
+        S.checkins[r.c] = { tm: r.tm, op: r.op };
+        updateRecent(q.uid, { st: 'already', msg: '已於 ' + r.tm.slice(5, 16) + ' 由 ' + r.op + ' 報到' });
+        sound('already');
+        if (q.uid !== S.resultUid) toast((r.n || r.c) + ' 先前已由 ' + r.op + ' 報到（' + r.tm.slice(5, 16) + '），這筆不重複計算', 'warn', 6000);
+      } else if (r.status === 'revoked') {
+        updateRecent(q.uid, { st: 'undone' });
+      } else {
+        updateRecent(q.uid, { st: 'fail', msg: r.msg || '報到失敗' });
+        sound('error');
+        toast(r.msg || '報到失敗', 'err');
+      }
+    }, function (e) {
+      markFail(q, e.server ? e.message : '網路異常');
+    }).then(function () { renderAll(); });
   }
-
-  /** 送出時後端回報錯誤；回傳 true 表示先停止這一輪 */
-  function queueError(d) {
-    if (d.code === 'AUTH' || d.code === 'SETUP') { forceLogin(d.error); return true; }
-    if (d.code === 'BUSY') return true;
-    toast(d.error || '送出失敗', 'err');
-    return true;
+  function markFail(q, msg) {
+    q.st = 'fail'; q.err = msg;
+    updateRecent(q.uid, { st: 'fail', msg: '未送出：' + msg });
+    sound('error');
+    if (q.uid !== S.resultUid) toast('「' + q.n + '」沒有送出（' + msg + '），請按上方「重試」', 'err', 7000);
+  }
+  function onWalkinDone(q, d) {
+    dropOut(q.uid);
+    if (d.status === 'revoked') { updateRecent(q.uid, { st: 'undone' }); return; }
+    if (d.person && !S.byCode[d.person.c]) { S.people.push(d.person); indexPeople(); }
+    if (d.c) S.checkins[d.c] = { tm: d.tm, op: d.op };
+    updateRecent(q.uid, { st: 'ok', c: d.c });
+  }
+  function retryAll() {
+    var list = failedOut();
+    if (!list.length) return;
+    list.forEach(sendItem);
+  }
+  function discardFailed() {
+    var list = failedOut();
+    if (!list.length) return;
+    if (!confirm('放棄 ' + list.length + ' 筆未送出的報到？這些人要重新報到。')) return;
+    list.forEach(function (q) { dropOut(q.uid); updateRecent(q.uid, { st: 'undone', msg: '已放棄' }); });
+    renderAll();
   }
 
   /* ---------- 報名天數、回饋訊息（與後端規則相同） ---------- */
@@ -663,12 +774,14 @@
     });
   }
 
-  /* ---------- 查詢 ---------- */
+  /* ---------- 查詢 ----------
+     快速、完整模式：在記憶體裡的名單比對，瞬間完成。
+     自行模式：手機沒有名單，每次問後台。 */
   function search(raw) {
     var q = String(raw || '').trim();
     var Q = normCode(q);
     if (!q) return { list: [], total: 0 };
-    if (CODE_RE.test(Q) || TMP_RE.test(Q)) return { exact: S.byCode[Q] || null, code: Q, list: [], total: 0 };
+    if (CODE_RE.test(Q) || TMP_RE.test(Q)) return { exact: S.byCode[S.merged[Q] || Q] || null, code: Q, list: [], total: 0 };
     var list;
     if (/^\d{3,4}$/.test(Q)) {
       var t3 = Q.slice(-3);
@@ -682,7 +795,47 @@
     return { list: list.slice(0, 40), total: list.length };
   }
 
+  /** 自行模式：查詢條件夠明確才問後台（姓名 1 字以上、手機末 3～4 碼、完整學代） */
+  function findReady(q) {
+    var Q = normCode(q);
+    if (!Q) return false;
+    if (/^\d+$/.test(Q)) return Q.length === 3 || Q.length === 4;
+    if (/^TW\d*$/.test(Q)) return CODE_RE.test(Q);
+    if (/^TMP-?\d*$/.test(Q)) return TMP_RE.test(Q);
+    return true;
+  }
+  function remoteFind(q, then) {
+    var seq = ++S.find.seq;
+    S.find.q = q; S.find.loading = true; S.find.err = '';
+    renderResults();
+    callApi('find', { q: q }, 20000).then(function (d) {
+      if (seq !== S.find.seq) return;
+      S.find.loading = false;
+      if (!d.ok) { if (commonFail(d)) return; S.find.err = d.error; S.find.list = []; renderResults(); return; }
+      S.find.list = d.list || []; S.find.total = d.total || 0; S.find.exact = !!d.exact;
+      renderResults();
+      if (then) then(d);
+    }, function (e) {
+      if (seq !== S.find.seq) return;
+      S.find.loading = false; S.find.err = e.server ? e.message : '網路異常，請稍後再試';
+      renderResults();
+    });
+  }
+  function findPerson(code) {
+    for (var i = 0; i < S.find.list.length; i++) if (S.find.list[i].c === code) return S.find.list[i];
+    return null;
+  }
+
   function handleCode(code) {
+    if (isSelf()) {
+      $('inSearch').value = code;
+      remoteFind(code, function (d) {
+        if (d.list && d.list.length === 1 && d.exact) { openCard(d.list[0]); return; }
+        sound('error');
+        toast('名單查無 ' + code, 'err');
+      });
+      return;
+    }
     var r = search(code);
     if (r.exact) { openCard(r.exact); return; }
     if (r.code) {
@@ -697,23 +850,35 @@
   }
 
   /* ---------- 畫面：主畫面 ---------- */
-  function renderAll() { renderStatus(); renderHeader(); renderBanners(); renderResults(); renderRecent(); updateResultState(); }
+  function renderAll() { renderStatus(); renderHeader(); renderBanners(); renderUnsent(); renderResults(); renderRecent(); updateResultState(); }
 
   function renderStatus() {
-    var pill = $('netPill'), n = myQueue().length;
+    var pill = $('netPill'), n = S.outbox.length, f = failedOut().length;
     var txt, off = false;
-    if (S.syncing && !n) txt = '同步中';
-    else if (!S.online) { txt = n ? '離線・待送 ' + n : '離線'; off = true; }
-    else if (n) txt = '待送 ' + n;
-    else txt = S.lastSync ? '已同步 ' + S.lastSync : '連線中';
+    if (f) { txt = '未送出 ' + f; off = true; }
+    else if (n) txt = '送出中 ' + n;
+    else if (S.syncing) txt = '同步中';
+    else if (!S.online) { txt = '網路異常'; off = true; }
+    else txt = S.lastSync ? '已連線 ' + S.lastSync : '連線中';
     pill.textContent = txt;
     pill.className = 'pill' + (off ? ' off' : '');
+    var su = $('scanUnsent');
+    if (su) { su.textContent = f ? '⚠ ' + f + ' 筆未送出' : ''; }
   }
 
   function renderHeader() {
     $('actName').textContent = (S.config && S.config.name) || '義工報到';
     document.title = ((S.config && S.config.name) || '義工') + '｜報到';
     $('opName').textContent = S.op;
+    $('modeTag').textContent = S.mode ? S.mode + '模式' : '';
+    $('drillBar').hidden = S.status !== '演練';
+    $('btnStats').hidden = isSelf();
+    $('progWrap').hidden = isSelf();
+    if (isSelf()) {
+      var c = S.config || {};
+      $('countLine').textContent = c.openTo ? '開放到 ' + String(c.openTo).slice(5) : '';
+      return;
+    }
     var total = 0, arrived = 0, walk = 0;
     S.people.forEach(function (p) {
       if (!p.c || S.byCode[p.c] !== p) return;
@@ -721,7 +886,7 @@
       total++;
       if (arrival(p.c)) arrived++;
     });
-    walk += myQueue().filter(function (q) { return q.type === 'walkin'; }).length;
+    walk += S.outbox.filter(function (q) { return q.type === 'walkin'; }).length;
     $('countLine').textContent = '名單已到 ' + arrived + '／' + total + (walk ? '・現場新增 ' + walk : '');
     $('progFill').style.width = (total ? Math.min(100, arrived / total * 100) : 0) + '%';
   }
@@ -736,11 +901,29 @@
       wb.querySelector('ul').innerHTML = S.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
       wb.hidden = false;
     } else wb.hidden = true;
+    var ob = $('openBanner'), c = S.config || {};
+    if (isSelf() && S.open !== 'open') {
+      ob.innerHTML = S.open === 'before'
+        ? '<b>自行報到尚未開放</b><br>開放時間：' + esc(c.openFrom || '') + (c.openTo ? ' ～ ' + esc(c.openTo) : '')
+        : '<b>自行報到已結束</b><br>開放到 ' + esc(c.openTo || '') + '。如需協助請洽幹部。';
+      ob.hidden = false;
+    } else ob.hidden = true;
+    var closed = isSelf() && S.open !== 'open';
+    $('btnScan').disabled = closed; $('inSearch').disabled = closed;
+  }
+
+  function renderUnsent() {
+    var box = $('unsentBanner'), list = failedOut();
+    if (!list.length) { box.hidden = true; return; }
+    box.innerHTML = '<b>' + list.length + ' 筆報到沒有送出</b>（' + esc(list[0].err || '網路異常') + '）<br>' +
+      list.slice(0, 5).map(function (q) { return esc(q.n) + '・' + esc(hhmm(q.ts)); }).join('、') + (list.length > 5 ? '…' : '') +
+      '<div class="rowbtns"><button class="btn primary" id="btnRetry">重試</button><button class="btn danger" id="btnDiscard">放棄</button></div>';
+    box.hidden = false;
   }
 
   function personRow(p) {
-    var a = arrival(p.c);
-    var tag = a ? (a.pending ? '<span class="tag wait">待送出</span>' : '<span class="tag ok">已報到</span>') : '';
+    var a = arrival(p);
+    var tag = a ? (a.fail ? '<span class="tag err">未送出</span>' : a.pending ? '<span class="tag wait">送出中</span>' : '<span class="tag ok">已報到</span>') : '';
     var walk = p.w ? '<span class="tag walk">現場新增</span> ' : '';
     return '<button class="item" data-code="' + esc(p.c) + '"><div class="main"><div class="nm">' + esc(p.n) + '</div>' +
       '<div class="meta">' + walk + (xText(p) ? esc(xText(p)) + '・' : '') + esc(p.c) + '・' + esc(p.g) + (p.p3 ? '・末碼 ' + esc(p.p3) : '') + '</div></div>' + tag + '</button>';
@@ -750,6 +933,7 @@
     var box = $('results'), q = $('inSearch').value;
     $('btnClear').hidden = !q;
     if (!q.trim()) { box.innerHTML = ''; return; }
+    if (isSelf()) { renderSelfResults(box, q); return; }
     var r = search(q);
     if (r.code) {
       box.innerHTML = r.exact ? '<div class="list">' + personRow(r.exact) + '</div>'
@@ -765,66 +949,87 @@
       '<div class="hint">找不到人？<button class="linkbtn" data-walkin="">現場新增</button></div>';
   }
 
+  function renderSelfResults(box, q) {
+    var F = S.find;
+    if (!findReady(q)) { box.innerHTML = '<div class="hint">請輸入姓名、手機末 3 碼，或完整學代（TW 加 8 位數字）。</div>'; return; }
+    if (F.loading || F.q !== q.trim()) { box.innerHTML = '<div class="empty">搜尋中…</div>'; return; }
+    if (F.err) { box.innerHTML = '<div class="empty">' + esc(F.err) + '</div>'; return; }
+    if (!F.list.length) {
+      box.innerHTML = '<div class="empty">找不到符合的人。<br><button class="linkbtn" data-walkin="' + (CODE_RE.test(normCode(q)) ? esc(normCode(q)) : '') + '">名單上沒有？現場新增</button></div>';
+      return;
+    }
+    box.innerHTML = '<div class="list">' + F.list.map(personRow).join('') + '</div>' +
+      (F.total > F.list.length ? '<div class="hint">共 ' + F.total + ' 人，只列出前 ' + F.list.length + ' 位，請輸入更多字。</div>' : '') +
+      '<div class="hint">找不到人？<button class="linkbtn" data-walkin="">現場新增</button></div>';
+  }
+
   function undoMs() { return ((S.config && S.config.undoMinutes) || 10) * 60000; }
 
   function renderRecent() {
     var box = $('recent');
-    var list = S.recent.filter(function (r) { return r.api === S.api; }).slice(0, 15);
+    var list = S.recent.slice(0, 15);
     if (!list.length) { box.innerHTML = '<div class="empty">還沒有報到紀錄</div>'; return; }
     var now = Date.now();
     box.innerHTML = '<div class="list">' + list.map(function (r) {
-      var tag = { pending: '<span class="tag wait">待送出</span>', ok: '<span class="tag ok">完成</span>', already: '<span class="tag warn">先前已報到</span>', fail: '<span class="tag err">失敗</span>', undone: '<span class="tag gone">已撤銷</span>' }[r.st] || '';
-      var canUndo = (r.st === 'ok' || r.st === 'pending') && r.ts && now - r.ts < undoMs();
+      var tag = { pending: '<span class="tag wait">送出中</span>', ok: '<span class="tag ok">完成</span>', already: '<span class="tag warn">先前已報到</span>', fail: '<span class="tag err">失敗</span>', undone: '<span class="tag gone">已撤銷</span>' }[r.st] || '';
+      var canUndo = (r.st === 'ok' || (r.st === 'fail' && hasOut(r.uid))) && r.ts && now - r.ts < undoMs();
       var undo = canUndo ? '<button class="undo" data-undo="' + esc(r.uid) + '">撤銷</button>' : '';
+      var meal = isSelf() && r.st === 'ok' && r.c ? '<button class="undo" style="border-color:var(--acc);color:var(--acc)" data-meal="' + esc(r.c) + '">用餐</button>' : '';
       return '<div class="item' + (r.st === 'undone' ? ' undone' : '') + '"><div class="main"><div class="nm">' + esc(r.n) + (r.walk ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
         '<div class="meta">' + esc(r.tm) + (r.x ? '・' + esc(r.x) : '') + '・' + esc(r.c || '待編號') + '・' + esc(r.g) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' +
-        '<div class="side">' + tag + undo + '</div></div>';
+        '<div class="side">' + tag + meal + undo + '</div></div>';
     }).join('') + '</div>';
   }
 
-  /** 撤銷：只限本機、10 分鐘內。還沒送出的直接從手機刪掉；已送出的請後端標記「已撤銷」 */
+  /** 撤銷：只限這支手機、10 分鐘內。還沒送出的直接刪掉；已送出的請後端標記「已撤銷」 */
   function doUndo(uid) {
     var r = null;
     S.recent.forEach(function (x) { if (x.uid === uid) r = x; });
     if (!r) return;
     if (!confirm('確定要撤銷「' + r.n + '」的報到嗎？')) return;
-    var queued = S.queue.some(function (q) { return q.uid === uid; });
-    if (queued) {
-      removeQueue(uid);
+    var q = null;
+    S.outbox.forEach(function (x) { if (x.uid === uid) q = x; });
+    if (q && q.st === 'fail') {
+      dropOut(uid);
       updateRecent(uid, { st: 'undone', msg: '' });
-      toast('已撤銷（尚未送出，直接從手機刪除）');
+      toast('已撤銷（尚未送出，直接刪除）');
       renderAll();
       return;
     }
     callApi('undo', { uid: uid }).then(function (d) {
-      if (!d.ok) { sound('error'); toast(d.error || '撤銷失敗', 'err', 7000); return; }
+      if (!d.ok) { if (commonFail(d)) return; sound('error'); toast(d.error || '撤銷失敗', 'err', 7000); return; }
       var c = S.merged[d.c] || d.c || r.c;
       delete S.checkins[c];
       if (r.walk) { S.people = S.people.filter(function (p) { return p.c !== c; }); indexPeople(); }
+      S.find.list.forEach(function (p) { if (p.c === c) delete p.ck; });
       S.logRev = 'stale';
       updateRecent(uid, { st: 'undone', msg: '' });
-      saveCache();
       toast('已撤銷「' + r.n + '」的報到');
       renderAll();
     }, function (e) {
-      toast(e.server ? e.message : '需要連線才能撤銷，請稍後再試', 'err');
+      toast(e.server ? e.message : '網路異常，無法撤銷，請稍後再試', 'err');
     });
   }
 
   /* ---------- 人員卡片與報到 ---------- */
   function openCard(p) {
     S.current = p;
-    var a = arrival(p.c);
+    var a = arrival(p);
     var html = '<div class="nm">' + esc(p.n) + (p.w ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
       '<dl class="grid"><dt>學員代號</dt><dd>' + esc(p.c) + '</dd><dt>組別</dt><dd>' + esc(p.g || '—') + '</dd>' +
       '<dt>報名天數</dt><dd>' + esc(p.w ? '（現場新增）' : daysLabel(p.d)) + '</dd>' +
       (p.x ? '<dt>' + esc((S.config && S.config.listLabel) || '備註') + '</dt><dd>' + esc(p.x) + '</dd>' : '') +
       (p.p3 ? '<dt>手機末碼</dt><dd>' + esc(p.p3) + '</dd>' : '') + '</dl>';
-    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(a.tm) + ' 由 ' + esc(a.op) + (a.pending ? '（本機待送出）' : '') + '</div>';
+    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(a.tm) + ' 由 ' + esc(a.op) + (a.fail ? '（這支手機，尚未送出）' : a.pending ? '（這支手機，送出中）' : '') + '</div>';
     $('cardBody').innerHTML = html;
     var b = $('btnDoCheckin');
-    b.disabled = !!a || S.errors.length > 0;
-    b.textContent = a ? '已報到' : '報到';
+    b.dataset.act = '';
+    if (a && isSelf() && !a.pending) {
+      b.disabled = false; b.textContent = '填寫用餐'; b.dataset.act = 'meal';
+    } else {
+      b.disabled = !!a || S.errors.length > 0;
+      b.textContent = a ? '已報到' : '報到';
+    }
     if (a) sound('already');
     openModal('cardOverlay');
     setTimeout(function () { if (!b.disabled) b.focus(); }, 50);
@@ -833,18 +1038,52 @@
   function doCheckin() {
     var p = S.current;
     if (!p) return;
+    if ($('btnDoCheckin').dataset.act === 'meal') { hide('cardOverlay'); openMeal(p); return; }
     if (S.errors.length) { toast('設定有錯誤，暫停報到', 'err'); return; }
-    if (arrival(p.c)) { openCard(p); return; }
+    if (arrival(p)) { openCard(p); return; }
+    if (isSelf()) { selfCheckin(p); return; }
     var uid = uuid(), ts = Date.now();
-    S.queue.push({ type: 'checkin', api: S.api, uid: uid, code: p.c, ts: ts });
-    saveQueue();
-    S.recent.unshift({ api: S.api, uid: uid, c: p.c, n: p.n, g: p.g, x: xText(p), tm: hhmm(ts), ts: ts, st: 'pending', walk: !!p.w });
-    saveRecent();
+    var q = { type: 'checkin', uid: uid, code: p.c, n: p.n, ts: ts, st: 'sending' };
+    S.outbox.push(q);
+    S.recent.unshift({ uid: uid, c: p.c, n: p.n, g: p.g, x: xText(p), tm: hhmm(ts), ts: ts, st: 'pending', walk: !!p.w });
     hide('cardOverlay');
     sound('ok');
-    showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '', uid);
+    if (isFast()) { settleHistory(); toast('✓ ' + p.n + ' 已報到'); }
+    else showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '', uid);
     renderAll();
-    flushQueue();
+    sendItem(q);
+  }
+
+  /** 自行模式：等後台回覆才算報到完成（沒有網路就無法報到） */
+  function selfCheckin(p) {
+    var b = $('btnDoCheckin');
+    b.disabled = true; b.textContent = '報到中…';
+    var uid = uuid(), ts = Date.now();
+    callApi('checkin', { items: [{ uid: uid, code: p.c, ts: ts }] }).then(function (d) {
+      if (!d.ok) { if (commonFail(d)) return; sound('error'); toast(d.error || '報到失敗', 'err'); return; }
+      var r = (d.results || [])[0] || {};
+      if (r.status === 'ok') {
+        p.ck = { tm: r.tm, op: r.op };
+        S.checkins[p.c] = p.ck;
+        S.recent.unshift({ uid: uid, c: r.c || p.c, n: p.n, g: p.g, x: xText(p), tm: hhmm(ts), ts: ts, st: 'ok', walk: !!p.w });
+        hide('cardOverlay');
+        sound('ok');
+        showResult(p, r.msg || renderMsg(p, { '報到時間': r.tm, '操作人': S.op }), '', '');
+      } else if (r.status === 'already') {
+        p.ck = { tm: r.tm, op: r.op };
+        sound('already');
+        openCard(p);
+      } else {
+        sound('error');
+        toast(r.msg || '報到失敗', 'err');
+      }
+      renderAll();
+    }, function (e) {
+      sound('error');
+      toast(e.server ? e.message : '網路異常，無法報到，請稍後再按一次', 'err', 6000);
+    }).then(function () {
+      if (b.textContent === '報到中…') { b.disabled = false; b.textContent = '報到'; }
+    });
   }
 
   var AUTO_SCAN_MS = 2500;
@@ -853,12 +1092,15 @@
     $('resultBody').innerHTML = '<div class="result ok" id="resultBox"><div class="icon" aria-hidden="true">到</div><div class="nm">' + esc(p.n) + '</div>' +
       '<div class="say">' + esc(msg) + '</div>' + (warn ? '<div class="warnline">' + esc(warn) + '</div>' : '') + '</div>';
     S.resultUid = uid || '';
-    $('btnResultScan').hidden = !S.fromScanner;
+    S.resultCode = p.c || '';
+    var self = isSelf();
+    $('btnResultScan').hidden = self || !S.fromScanner;
+    $('btnResultMeal').hidden = !self || !p.c;
     $('btnResultScan').textContent = '繼續掃描';
     openModal('resultOverlay');
     updateResultState();
-    if (S.fromScanner) startAutoScan();
-    setTimeout(function () { (S.fromScanner ? $('btnResultScan') : $('btnResultDone')).focus(); }, 50);
+    if (S.fromScanner && !self) startAutoScan();
+    setTimeout(function () { (self && p.c ? $('btnResultMeal') : S.fromScanner ? $('btnResultScan') : $('btnResultDone')).focus(); }, 50);
   }
 
   /* 連續掃描：報到成功後 2.5 秒自動回到相機；遇到「先前已報到」或失敗就停下來 */
@@ -878,7 +1120,7 @@
     var b = $('btnResultScan'); if (b) b.textContent = '繼續掃描';
   }
 
-  /** 結果畫面下方的送出狀態：已送出／待送出／先前已報到／失敗 */
+  /** 結果畫面下方的送出狀態：已送出／送出中／先前已報到／未送出 */
   function updateResultState() {
     var el = $('resultState');
     if (!el || $('resultOverlay').hidden) return;
@@ -899,9 +1141,13 @@
       }
       return;
     }
-    if (r.st === 'fail') { cancelAuto(); el.className = 'sendstate bad'; el.textContent = '送出失敗：' + (r.msg || ''); return; }
+    if (r.st === 'fail') {
+      cancelAuto();
+      el.className = 'sendstate bad';
+      el.innerHTML = esc(r.msg || '送出失敗') + (hasOut(r.uid) ? ' <button class="linkbtn" data-retry="1">重試</button>' : '');
+      return;
+    }
     if (r.st === 'undone') { cancelAuto(); el.className = 'sendstate'; el.textContent = '已撤銷'; return; }
-    if (!S.online) { el.className = 'sendstate wait'; el.textContent = '已記錄在手機，網路恢復後自動送出'; return; }
     el.className = 'sendstate'; el.textContent = '傳送中…';
   }
 
@@ -925,6 +1171,7 @@
     $('wCode').value = code || '';
     $('wGroup').innerHTML = '<option value="">請選擇組別</option>' + S.groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
     $('walkinMsg').hidden = true;
+    $('btnWalkinSubmit').disabled = false; $('btnWalkinSubmit').textContent = '新增並報到';
     openModal('walkinOverlay');
     setTimeout(function () { $('wName').focus(); }, 50);
   }
@@ -938,29 +1185,117 @@
     if (phone.length < 8) return walkinErr('請填正確的手機號碼');
     if (!group) return walkinErr('請選擇組別');
     if (code && !CODE_RE.test(code)) return walkinErr('學員代號格式應為 TW 加 8 位數字，沒有就留空');
+    var uid = uuid(), ts = Date.now();
+    var data = { name: name, phone: phone, group: group, code: code };
+    if (isSelf()) { selfWalkin(uid, ts, data); return; }
     if (code && S.byCode[code]) { hide('walkinOverlay'); toast('名單上已有 ' + code + '，請直接報到', 'warn'); openCard(S.byCode[code]); return; }
     var p3 = phone.slice(-3), same = null;
     var nn = normName(name);
     S.people.forEach(function (p) { if (!same && (p._n || normName(p.n)) === nn && p.p3 === p3) same = p; });
     if (same) { hide('walkinOverlay'); toast('名單上已有同名、手機末碼相同的人，請確認是否同一人', 'warn', 6000); openCard(same); return; }
     var dup = null;
-    S.queue.forEach(function (q) { if (q.type === 'walkin' && q.api === S.api && q.data.name === name && digits(q.data.phone) === phone) dup = q; });
-    if (dup) return walkinErr('這位剛剛已新增，正在等待送出');
+    S.outbox.forEach(function (q) { if (q.type === 'walkin' && q.data.name === name && digits(q.data.phone) === phone) dup = q; });
+    if (dup) return walkinErr('這位剛剛已新增，正在送出');
 
-    var uid = uuid(), ts = Date.now();
-    S.queue.push({ type: 'walkin', api: S.api, uid: uid, ts: ts, data: { name: name, phone: phone, group: group, code: code } });
-    saveQueue();
-    S.recent.unshift({ api: S.api, uid: uid, c: code, n: name, g: group, tm: hhmm(ts), ts: ts, st: 'pending', walk: true });
-    saveRecent();
+    var q = { type: 'walkin', uid: uid, ts: ts, n: name, data: data, st: 'sending', code: code || ('walkin:' + uid) };
+    S.outbox.push(q);
+    S.recent.unshift({ uid: uid, c: code, n: name, g: group, tm: hhmm(ts), ts: ts, st: 'pending', walk: true });
     hide('walkinOverlay');
     sound('ok');
     var person = { c: code || '', n: name, g: group, d: [], w: 1, t: { '姓名': name, '組別': group } };
-    showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」', uid);
+    if (isFast()) { settleHistory(); toast('✓ ' + name + ' 已新增並報到'); }
+    else showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」', uid);
     renderAll();
-    flushQueue();
+    sendItem(q);
   }
 
-  /* ---------- 統計（依手機上的資料計算） ---------- */
+  /** 自行模式的現場新增：等後台回覆，成功後接著填用餐 */
+  function selfWalkin(uid, ts, data) {
+    var b = $('btnWalkinSubmit');
+    b.disabled = true; b.textContent = '送出中…';
+    callApi('walkin', Object.assign({ uid: uid, ts: ts }, data)).then(function (d) {
+      if (!d.ok) { if (commonFail(d)) return; walkinErr(d.error || '新增失敗'); return; }
+      var p = d.person || { c: d.c, n: data.name, g: data.group, d: [], w: 1 };
+      p.ck = { tm: d.tm, op: d.op };
+      S.checkins[p.c] = p.ck;
+      S.recent.unshift({ uid: uid, c: d.c, n: data.name, g: data.group, tm: hhmm(ts), ts: ts, st: 'ok', walk: true });
+      hide('walkinOverlay');
+      sound('ok');
+      showResult(p, d.msg || ('報到成功！' + data.name), '現場新增，後台標示「待確認」', '');
+      renderAll();
+    }, function (e) {
+      walkinErr(e.server ? e.message : '網路異常，無法新增，請稍後再按一次');
+    }).then(function () { b.disabled = false; b.textContent = '新增並報到'; });
+  }
+
+  /* ---------- 用餐表（自行模式） ---------- */
+  function openMeal(p) {
+    var code = typeof p === 'string' ? p : p.c;
+    S.meal = { c: code, n: (p && p.n) || '', items: null, sel: {}, loading: true };
+    $('mealTitle').textContent = '用餐' + (S.meal.n ? '・' + S.meal.n : '');
+    $('mealBody').innerHTML = '<div class="empty">讀取中…</div>';
+    $('mealMsg').hidden = true;
+    $('btnMealSubmit').disabled = true; $('btnMealSubmit').textContent = '送出用餐';
+    openModal('mealOverlay');
+    callApi('meal', { code: code }).then(function (d) {
+      if (!d.ok) { if (commonFail(d)) return; $('mealBody').innerHTML = '<div class="empty">' + esc(d.error) + '</div>'; return; }
+      if (!d.checked) { $('mealBody').innerHTML = '<div class="empty">請先完成報到，再填寫用餐。</div>'; return; }
+      S.meal.n = d.n; S.meal.c = d.c; S.meal.items = d.items; S.meal.uid = uuid();
+      d.items.forEach(function (it) { S.meal.sel[it.k] = it.v; });
+      $('mealTitle').textContent = '用餐・' + d.n;
+      renderMeal();
+      $('btnMealSubmit').disabled = false;
+    }, function (e) {
+      $('mealBody').innerHTML = '<div class="empty">' + esc(e.server ? e.message : '網路異常，無法讀取用餐，請稍後再試') + '</div>';
+    });
+  }
+
+  function renderMeal() {
+    var M = S.meal, c = S.config || {};
+    var names = c.mealNames || [], days = c.days || [];
+    var byKey = {};
+    M.items.forEach(function (it) { byKey[it.k] = it; });
+    var cell = {};
+    (c.meals || []).forEach(function (m) { cell[m.d + '|' + m.m] = m.k; });
+    var html = '<table class="meal"><thead><tr><th></th>' + names.map(function (n) { return '<th>' + esc(n) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    days.forEach(function (day, di) {
+      var row = '', any = false;
+      names.forEach(function (n) {
+        var k = cell[di + '|' + n], it = k ? byKey[k] : null;
+        if (!it) { row += '<td><span class="mna">—</span></td>'; return; }
+        any = true;
+        var on = !!M.sel[k];
+        row += '<td><button class="mc' + (on !== !!it.v ? ' changed' : '') + '" data-mk="' + esc(k) + '" aria-pressed="' + on + '" aria-label="' + esc(day.label + ' ' + n) + '">' +
+          (on ? '要' : '不要') + (it.late ? '<span class="late">已過截止</span>' : '') + '</button></td>';
+      });
+      if (any) html += '<tr><th class="day" scope="row">' + esc(day.label) + '</th>' + row + '</tr>';
+    });
+    html += '</tbody></table>';
+    var changed = M.items.filter(function (it) { return !!M.sel[it.k] !== !!it.v; }).length;
+    html += '<div class="legend"><i style="background:var(--ok)"></i>要用餐　<i style="box-shadow:0 0 0 3px var(--c2)"></i>這次改動（' + changed + ' 餐）' +
+      ((c.cutoffs && c.cutoffs.length) ? '<br>截止時間：' + c.cutoffs.map(esc).join('、') + '。過了截止仍可改，會標註「逾時」。' : '') + '</div>';
+    $('mealBody').innerHTML = html;
+  }
+
+  function submitMeal() {
+    var M = S.meal;
+    if (!M || !M.items) return;
+    var sel = {}, n = 0;
+    M.items.forEach(function (it) { if (!!M.sel[it.k] !== !!it.v) { sel[it.k] = M.sel[it.k] ? 1 : 0; n++; } });
+    if (!n) { closeModal('mealOverlay'); toast('用餐沒有變動'); return; }
+    var b = $('btnMealSubmit');
+    b.disabled = true; b.textContent = '送出中…';
+    callApi('mealset', { code: M.c, uid: M.uid, sel: sel }).then(function (d) {
+      if (!d.ok) { if (commonFail(d)) return; var el = $('mealMsg'); el.textContent = d.error; el.hidden = false; return; }
+      closeModal('mealOverlay');
+      sound('ok');
+      toast('已更新 ' + M.n + ' 的用餐 ' + d.changed + ' 餐' + (d.late ? '（其中 ' + d.late + ' 餐已過截止，標註逾時）' : ''), d.late ? 'warn' : '', 5000);
+    }, function (e) {
+      var el = $('mealMsg'); el.textContent = e.server ? e.message : '網路異常，沒有送出，請再按一次'; el.hidden = false;
+    }).then(function () { b.disabled = false; b.textContent = '送出用餐'; });
+  }
+
+  /* ---------- 統計（依手機上的資料計算；自行模式沒有） ---------- */
   function pctText(a, r) { return r ? (Math.round(a / r * 1000) / 10) + '%' : '0%'; }
 
   function renderStats() {
@@ -978,7 +1313,7 @@
       var arrived = !!arrival(p.c);
       [b, f, tot].forEach(function (x) { x.reg++; if (arrived) x.arr++; else x.not++; });
     });
-    walk += myQueue().filter(function (q) { return q.type === 'walkin'; }).length;
+    walk += S.outbox.filter(function (q) { return q.type === 'walkin'; }).length;
     var list = Object.keys(bigs).map(function (k) { return bigs[k]; }).sort(function (a, b) { return a.order - b.order || a.B.localeCompare(b.B, 'zh-Hant'); });
     var html = '<p class="hint" style="margin-top:-4px">比對報名名單與現場報到。點大組可展開功能組。</p>' +
       '<table class="st"><thead><tr><th>組別</th><th>報名</th><th>已報到</th><th>尚未</th><th>報到率</th></tr></thead><tbody>';
@@ -1078,6 +1413,7 @@
         : e && e.name === 'NotFoundError' ? '找不到相機'
         : (e && e.message) || String(e);
       scanStatus(m + '。可改用手動輸入', true);
+      report('相機', m);
     });
   }
 
@@ -1151,11 +1487,38 @@
     return Promise.resolve();
   }
 
+  /* 快速模式：掃到就直接報到、閃一下姓名，相機不關，可以接著掃下一位。
+     名單查無、已經報到過、設定有錯誤時才停下來。 */
+  var lastScan = { code: '', at: 0 };
+  var flashTimer = 0;
+  function flash(name, sub) {
+    var el = $('scanFlash');
+    el.innerHTML = '<div class="nm">' + esc(name) + '</div><div class="sub">' + esc(sub) + '</div>';
+    el.hidden = false;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { el.hidden = true; }, 1400);
+  }
+
   function onScanned(raw) {
     if (scan.locked) return;
+    var code = normCode(raw);
+    touch();
+    if (isFast()) {
+      /* 同一張條碼 3 秒內重複掃到：忽略 */
+      if (code === lastScan.code && Date.now() - lastScan.at < 3000) return;
+      lastScan = { code: code, at: Date.now() };
+      var p = S.byCode[S.merged[code] || code];
+      if (p && !arrival(p) && !S.errors.length) {
+        scan.locked = true;
+        S.current = p;
+        doCheckin();
+        flash(p.n, (xText(p) ? xText(p) + '・' : '') + '已報到');
+        setTimeout(function () { scan.locked = false; }, 900);
+        return;
+      }
+    }
     scan.locked = true;
     sound('scan');
-    var code = normCode(raw);
     stopScanner().then(function () { handleCode(code); settleHistory(); });
   }
 
@@ -1163,7 +1526,7 @@
      面板打開時在瀏覽器歷史加一筆，Android 按返回鍵只會關掉面板，不會離開報到系統。 */
   function show(id) { $(id).hidden = false; }
   function hide(id) { $(id).hidden = true; }
-  var MODALS = ['scanOverlay', 'cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay'];
+  var MODALS = ['scanOverlay', 'cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay', 'mealOverlay'];
   var ignorePop = false;
   function anyModal() { return MODALS.some(function (id) { return !$(id).hidden; }); }
   function inModalState() { return !!(history.state && history.state.vcModal); }
@@ -1203,6 +1566,26 @@
   }
   function releaseAwake() { if (S.wake) { try { S.wake.release(); } catch (e) { /* 略過 */ } S.wake = null; } }
 
+  /* ---------- 閒置 20 分鐘自動登出 ----------
+     掃描、搜尋、點按畫面才算「有在使用」；系統自己的同步不算。
+     手機關螢幕或切到別的 App 時計時照走，回來時超過就直接登出。 */
+  function touch() {
+    S.lastActive = Date.now();
+    if (S.idleShown) { S.idleShown = false; hide('idleOverlay'); }
+  }
+  function checkIdle() {
+    if ($('viewMain').hidden || !S.pass) return;
+    var idle = Date.now() - S.lastActive;
+    if (idle >= IDLE_MS) { endSession('閒置超過 20 分鐘，已自動登出並清除手機上的資料。'); return; }
+    if (idle >= IDLE_WARN_MS && !S.idleShown) {
+      S.idleShown = true;
+      var f = failedOut().length;
+      $('idleText').textContent = '已閒置 19 分鐘，1 分鐘後會自動登出並清除手機上的資料。' + (f ? '還有 ' + f + ' 筆未送出，登出後就不會送了。' : '');
+      show('idleOverlay');
+      sound('already');
+    }
+  }
+
   /* ---------- 登入／登出 ---------- */
   function showLogin(msg) {
     $('viewMain').hidden = true; $('viewLogin').hidden = false;
@@ -1215,17 +1598,23 @@
   }
   function showMain() {
     $('viewLogin').hidden = true; $('viewMain').hidden = false;
+    $('inSearch').value = '';
+    $('inSearch').placeholder = isSelf() ? '輸入姓名、手機末 3 碼或學代' : '輸入學代、姓名或手機末 3 碼';
+    touch();
     renderAll();
     keepAwake();
-    setTimeout(function () { getDetector().catch(function () { /* 開相機時會再試一次 */ }); }, 1500);
+    setTimeout(function () { getDetector().catch(function (e) { report('掃描元件', (e && e.message) || String(e)); }); }, 1500);
   }
-  function forceLogin(msg) {
-    S.pass = ''; store.del(K.pass);
-    ['cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay'].forEach(hide);
+  /** 結束這次登入：清掉記憶體裡的名單、紀錄、通行碼，回到登入畫面 */
+  function endSession(msg) {
+    S.pass = '';
+    MODALS.concat(['idleOverlay']).forEach(function (id) { if (id !== 'scanOverlay') hide(id); });
     stopScanner();
     cancelAuto();
     settleHistory();
     releaseAwake();
+    clearData();
+    S.idleShown = false;
     showLogin(msg || '請重新登入');
   }
 
@@ -1233,20 +1622,19 @@
     var api = $('inApi').value.trim(), op = $('inOp').value.trim(), pass = $('inPass').value.trim();
     var m = $('loginMsg'); m.hidden = true;
     var fail = function (t) { m.textContent = t; m.hidden = false; };
-    if (!validApi(api)) return fail('系統網址格式不對，應該是 https://script.google.com/ 開頭、/exec 結尾');
+    if (!validApi(api)) return fail('系統網址格式不對，應該是 https:' + '/' + '/script.google.com/ 開頭、/exec 結尾');
     if (!op) return fail('請輸入操作人姓名');
     if (!pass) return fail('請輸入通行碼');
     var btn = $('btnLogin'); btn.disabled = true; btn.textContent = '登入中…';
-    var prevApi = S.api;
+    clearData();
     S.api = api; S.op = op; S.pass = pass;
-    if (prevApi !== api) { S.config = null; S.people = []; S.byCode = {}; S.ver = ''; S.checkins = {}; S.logN = -1; S.logRev = ''; S.merged = {}; loadCache(); }
     /* 登入一律完整同步 */
     callApi('sync', {}).then(function (d) {
-      if (!d.ok) { S.pass = ''; fail(d.error); return; }
-      store.set(K.api, api); store.set(K.op, op); store.set(K.pass, pass);
+      if (!d.ok) { S.pass = ''; fail(d.code === 'ENDED' ? '活動已結束，報到系統已關閉。' : d.error); return; }
+      store.set(K.api, api); store.set(K.op, op);
       applySync(d);
       showMain();
-      flushQueue();
+      flushErrors();
     }, function (e) {
       S.pass = '';
       fail(e.server ? e.message : e.message + '，請確認網路與系統網址');
@@ -1254,12 +1642,11 @@
   }
 
   function doLogout() {
-    var n = myQueue().length;
-    if (n && !confirm('還有 ' + n + ' 筆報到尚未送出，登出後要等重新登入才會送出。確定登出？')) return;
+    var n = failedOut().length + S.outbox.filter(function (q) { return q.st === 'sending'; }).length;
+    if (n && !confirm('還有 ' + n + ' 筆報到沒有送出，登出後就不會送了。確定登出？')) return;
     hide('menu');
-    S.pass = ''; store.del(K.pass);
-    releaseAwake();
-    showLogin();
+    endSession('');
+    $('loginMsg').hidden = true;
   }
 
   function copyLink() {
@@ -1272,6 +1659,12 @@
 
   /* ---------- 綁定事件 ---------- */
   var searchTimer = 0;
+  function onSearchInput() {
+    if (!isSelf()) { renderResults(); return; }
+    var q = $('inSearch').value.trim();
+    if (findReady(q) && q !== S.find.q) remoteFind(q);
+    else renderResults();
+  }
   function bindUI() {
     $('verLogin').textContent = VERSION;
     $('btnLogin').addEventListener('click', doLogin);
@@ -1282,34 +1675,67 @@
     $('btnTorch').addEventListener('click', toggleTorch);
     $('recent').addEventListener('click', function (e) {
       var u = e.target.closest('[data-undo]');
-      if (u) doUndo(u.getAttribute('data-undo'));
+      if (u) { doUndo(u.getAttribute('data-undo')); return; }
+      var m = e.target.closest('[data-meal]');
+      if (m) openMeal(m.getAttribute('data-meal'));
     });
 
     var inS = $('inSearch');
-    inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 120); });
+    inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(onSearchInput, isSelf() ? 450 : 120); });
     inS.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       e.preventDefault();
       S.fromScanner = false;
+      clearTimeout(searchTimer);
+      if (isSelf()) {
+        var q = inS.value.trim();
+        if (!findReady(q)) { renderResults(); return; }
+        if (q === S.find.q && !S.find.loading && S.find.list.length === 1) { openCard(S.find.list[0]); return; }
+        remoteFind(q, function (d) { if (d.list && d.list.length === 1) openCard(d.list[0]); });
+        return;
+      }
       var r = search(inS.value);
       if (r.exact) openCard(r.exact);
       else if (r.code) { renderResults(); toast('名單查無 ' + r.code, 'err'); }
       else if (r.list.length === 1) openCard(r.list[0]);
       else renderResults();
     });
-    $('btnClear').addEventListener('click', function () { inS.value = ''; renderResults(); inS.focus(); });
+    $('btnClear').addEventListener('click', function () { inS.value = ''; S.find.q = ''; renderResults(); inS.focus(); });
 
     $('results').addEventListener('click', function (e) {
       var w = e.target.closest('[data-walkin]');
       if (w) { openWalkin(w.getAttribute('data-walkin')); return; }
       var it = e.target.closest('[data-code]');
-      if (it) { S.fromScanner = false; var p = S.byCode[it.getAttribute('data-code')]; if (p) openCard(p); }
+      if (!it) return;
+      S.fromScanner = false;
+      var code = it.getAttribute('data-code');
+      var p = isSelf() ? findPerson(code) : S.byCode[code];
+      if (p) openCard(p);
     });
 
     $('btnDoCheckin').addEventListener('click', function () { unlockAudio(); doCheckin(); });
     $('btnResultDone').addEventListener('click', function () { resultDone(false); });
     $('btnResultScan').addEventListener('click', function () { resultDone(true); });
+    $('btnResultMeal').addEventListener('click', function () {
+      var c = S.resultCode;
+      cancelAuto(); S.resultUid = ''; hide('resultOverlay');
+      openMeal(findPerson(c) || { c: c, n: '' });
+    });
+    $('resultState').addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) retryAll(); });
     $('btnWalkinSubmit').addEventListener('click', submitWalkin);
+    $('mealBody').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mk]');
+      if (!b || !S.meal) return;
+      var k = b.getAttribute('data-mk');
+      S.meal.sel[k] = S.meal.sel[k] ? 0 : 1;
+      renderMeal();
+    });
+    $('btnMealSubmit').addEventListener('click', submitMeal);
+    $('unsentBanner').addEventListener('click', function (e) {
+      if (e.target.closest('#btnRetry')) retryAll();
+      else if (e.target.closest('#btnDiscard')) discardFailed();
+    });
+    $('btnIdleStay').addEventListener('click', touch);
 
     document.addEventListener('click', function (e) {
       var c = e.target.closest('[data-close]');
@@ -1324,55 +1750,54 @@
       var i = tr.getAttribute('data-big');
       Array.prototype.forEach.call(document.querySelectorAll('tr.fn[data-of="' + i + '"]'), function (r) { r.hidden = !r.hidden; });
     });
-    $('mSync').addEventListener('click', function () { hide('menu'); flushQueue().then(function () { return syncNow(true); }); });
+    $('mSync').addEventListener('click', function () { hide('menu'); retryAll(); syncNow(true); });
     $('mLink').addEventListener('click', copyLink);
     $('mWalkin').addEventListener('click', function () { hide('menu'); unlockAudio(); openWalkin(''); });
     $('mLogout').addEventListener('click', doLogout);
+
+    /* 有在使用：點按、打字 */
+    ['pointerdown', 'keydown', 'input'].forEach(function (ev) { document.addEventListener(ev, function () { if (!$('viewMain').hidden) touch(); }, true); });
   }
 
   /* ---------- 啟動 ---------- */
   function init() {
     var ua = navigator.userAgent || '';
-    if (/ Line\//i.test(ua) && !/openExternalBrowser=1/.test(location.search)) {
+    if (/ Line[\/]/i.test(ua) && !/openExternalBrowser=1/.test(location.search)) {
       location.replace(location.href.split('#')[0] + (location.search ? '&' : '?') + 'openExternalBrowser=1');
       return;
     }
-    if (/FBAN|FBAV|Instagram| Line\//i.test(ua)) $('inAppGuide').hidden = false;
+    if (/FBAN|FBAV|Instagram| Line[\/]/i.test(ua)) $('inAppGuide').hidden = false;
 
+    purgeOldData();
     var qApi = (new URLSearchParams(location.search).get('api') || '').trim();
     S.device = store.get(K.device, '') || 'dev-' + rand(6);
     store.set(K.device, S.device);
-    var savedApi = store.get(K.api, '');
-    S.api = validApi(qApi) ? qApi : savedApi;
+    S.api = validApi(qApi) ? qApi : store.get(K.api, '');
     S.op = store.get(K.op, '');
-    S.pass = S.api === savedApi ? store.get(K.pass, '') : '';
-    S.queue = store.get(K.queue, []);
-    S.recent = store.get(K.recent, []);
     bindUI();
+    /* 名單只放在記憶體：每次打開網頁都要重新登入 */
+    showLogin();
 
-    if (S.api && S.op && S.pass) {
-      loadCache();
-      showMain();
-      flushQueue().then(function () { return syncNow(false); });
-    } else {
-      if (S.api) loadCache();
-      showLogin();
-    }
     window.addEventListener('popstate', onBack);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) keepAwake(); });
-    /* 離線快取：頁面和 iPhone 掃描元件存在手機上，沒網路也打得開、掃得了 */
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkIdle(); keepAwake(); } });
+    /* 網頁和掃描元件存在手機上（不含名單），會場訊號弱時也打得開 */
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('sw.js').catch(function () { /* 不支援就算了 */ });
     }
+    setInterval(checkIdle, 10000);
     setInterval(function () { if (!$('viewMain').hidden) renderRecent(); }, 30000);
-    setInterval(function () { if (!$('viewMain').hidden) syncNow(false); }, 30000);
-    setInterval(function () { if (!$('viewMain').hidden) flushQueue(); }, 5000);
-    window.addEventListener('online', function () { flushQueue().then(function () { return syncNow(false); }); });
+    setInterval(function () { if (!$('viewMain').hidden && !S.syncing) syncNow(false); }, 30000);
+    setInterval(flushErrors, 60000);
+    window.addEventListener('online', function () { S.online = true; renderStatus(); flushErrors(); });
     window.addEventListener('offline', function () { S.online = false; renderStatus(); });
   }
+
+  /* 測試用：在主控台可呼叫 window.__vc.idle(ms) 模擬閒置 */
+  window.__vc = { idle: function (ms) { S.lastActive = Date.now() - ms; checkIdle(); } };
 
   init();
 })();
 </script>
+
 </body>
 </html>
