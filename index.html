@@ -119,6 +119,10 @@
   .tag.warn { background: var(--warn-bg); color: var(--warn); }
   .tag.err { background: var(--bad-bg); color: var(--bad); }
   .tag.walk { background: var(--c3-bg); color: var(--c3); }
+  .tag.gone { background: var(--soft); color: var(--mute); }
+  .item.undone .nm { text-decoration: line-through; color: var(--mute); }
+  .item .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .undo { border: 1.5px solid var(--bad); color: var(--bad); background: transparent; border-radius: 999px; font-size: 13px; font-weight: 700; padding: 3px 12px; }
   .empty { padding: 16px; color: var(--mute); font-size: 15px; background: var(--card); border: 1.5px dashed var(--line); border-radius: 16px; margin-top: 10px; }
   .linkbtn { border: 0; background: none; color: var(--acc); font-weight: 700; font-size: 16px; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
   h2.sec { font-size: 15px; color: var(--mute); margin: 28px 2px 0; font-weight: 700; display: flex; align-items: center; gap: 10px; }
@@ -157,6 +161,10 @@
   .result .nm { font-family: var(--f-title); font-weight: 400; font-synthesis: none; font-size: 38px; line-height: 1.2; }
   .result .say { margin: 16px 0 0; padding: 16px 18px; background: var(--ok-bg); border-left: 5px solid var(--ok); border-radius: 6px 14px 14px 6px; font-size: 20px; line-height: 1.6; font-weight: 600; text-align: left; white-space: pre-line; }
   .result.already .say { background: var(--warn-bg); border-left-color: var(--warn); }
+  .sendstate { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 16px; font-weight: 700; text-align: left; background: var(--soft); color: var(--mute); }
+  .sendstate.ok { background: var(--ok-bg); color: var(--ok); }
+  .sendstate.wait { background: var(--warn-bg); color: var(--warn); }
+  .sendstate.bad { background: var(--bad-bg); color: var(--bad); font-size: 18px; }
   .result .warnline { margin-top: 10px; padding: 12px 14px; background: var(--warn-bg); color: var(--warn); border-radius: 12px; font-weight: 700; font-size: 16px; text-align: left; }
 
   /* 掃描 */
@@ -176,6 +184,7 @@
   .scanbox .status.err { color: #ffb8ad; }
   .scanbox .bar .actions { margin-top: 0; }
   .scanbox .bar .btn { background: #262c29; border-color: #3d4541; color: #fff; }
+  .scanbox .bar .btn.on { background: #f2d58c; border-color: #f2d58c; color: #16221e; }
 
   /* 統計 */
   table.st { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -282,6 +291,7 @@
 <div id="resultOverlay" class="overlay" hidden>
   <div class="sheet">
     <div id="resultBody"></div>
+    <div id="resultState" class="sendstate"></div>
     <div class="actions">
       <button id="btnResultDone" class="btn">完成</button>
       <button id="btnResultScan" class="btn primary">繼續掃描</button>
@@ -329,6 +339,7 @@
   <div class="bar">
     <div id="scanStatus" class="status"></div>
     <div class="actions">
+      <button id="btnTorch" class="btn" hidden>手電筒</button>
       <button id="btnScanClose" class="btn">關閉</button>
     </div>
   </div>
@@ -341,7 +352,7 @@
 /* 義工報到系統　前端（放在 GitHub Pages）
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。 */
 (function () {
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -370,6 +381,7 @@
     config: null, people: [], byCode: {}, ver: '', checkins: {}, groups: [], errors: [], warnings: [],
     online: true, syncing: false, lastSync: '', queue: [], recent: [],
     current: null, fromScanner: false,
+    logN: -1, logRev: '', merged: {}, resultUid: '', autoTimer: 0, wake: null,
   };
 
   /* ---------- 工具 ---------- */
@@ -391,7 +403,17 @@
   function taipeiDate(d) { var o = parts(d || new Date()); return o.year + '/' + o.month + '/' + o.day; }
   function fmtTs(ms) { var o = parts(new Date(ms)); return o.year + '/' + o.month + '/' + o.day + ' ' + o.hour + ':' + o.minute + ':' + o.second; }
   function hhmm(ms) { var o = parts(new Date(ms)); return o.hour + ':' + o.minute; }
-  function normCode(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase(); }
+  function nfkc(s) { s = String(s == null ? '' : s); try { return s.normalize('NFKC'); } catch (e) { return s; } }
+  function normCode(s) { return nfkc(s).replace(/\s+/g, '').toUpperCase(); }
+  /* 異體字與全形半形：搜尋姓名時視為同一個字 */
+  var VARIANTS = { '臺': '台', '峯': '峰', '羣': '群', '裏': '裡', '啓': '啟', '綫': '線', '衞': '衛', '眞': '真', '敎': '教', '爲': '為' };
+  function normName(s) { return nfkc(s).replace(/[臺峯羣裏啓綫衞眞敎爲]/g, function (c) { return VARIANTS[c]; }).replace(/\s+/g, '').toLowerCase(); }
+  /** 清單顯示欄位，例如「寢室 514」；沒有值就回傳空字串 */
+  function xText(p) {
+    if (!p || !p.x) return '';
+    var label = (S.config && S.config.listLabel) || '';
+    return label ? label + ' ' + p.x : p.x;
+  }
   function digits(s) { return String(s == null ? '' : s).replace(/\D/g, ''); }
   function validApi(u) { return /^https:[\/][\/]script\.google\.com[\/](macros|a[\/]macros[\/][^\/]+)[\/]s[\/][A-Za-z0-9_-]+[\/](exec|dev)$/.test(String(u || '').trim()); }
   function groupOrder(g) { var m = String(g || '').trim().match(/^(\d+(\.\d+)?)/); return m ? Number(m[1]) : 9999; }
@@ -402,14 +424,35 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, ms || (type === 'err' ? 6000 : 3500));
   }
 
+  /* ---------- 聲音與震動：不看螢幕也分得出結果 ----------
+     scan 掃到（短嗶）・ok 報到成功（上揚兩聲）・already 已報到過（低音兩下）・error 查無此人／失敗（低長音） */
   var audioCtx = null;
-  function beep() {
-    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* 略過 */ }
+  function unlockAudio() {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.frequency.value = 1200; g.gain.value = 0.08; o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + 0.09);
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { /* 沒有音效也沒關係 */ }
+  }
+  var SOUNDS = {
+    scan: { notes: [[1500, 0, 0.06]], vib: 40 },
+    ok: { notes: [[880, 0, 0.09], [1320, 0.11, 0.13]], vib: 70 },
+    already: { notes: [[440, 0, 0.12], [440, 0.2, 0.12]], vib: [120, 80, 120] },
+    error: { notes: [[220, 0, 0.35]], vib: 300 },
+  };
+  function sound(kind) {
+    var k = SOUNDS[kind] || SOUNDS.scan;
+    try { if (navigator.vibrate) navigator.vibrate(k.vib); } catch (e) { /* 略過 */ }
+    try {
+      unlockAudio();
+      if (!audioCtx) return;
+      var t0 = audioCtx.currentTime;
+      k.notes.forEach(function (n) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = kind === 'error' ? 'square' : 'sine';
+        o.frequency.value = n[0]; g.gain.value = kind === 'error' ? 0.05 : 0.09;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2]);
+      });
     } catch (e) { /* 沒有音效也沒關係 */ }
   }
 
@@ -439,27 +482,39 @@
   /* ---------- 名單與快取 ---------- */
   function indexPeople() {
     S.byCode = {};
-    S.people.forEach(function (p) { if (p.c && !S.byCode[p.c]) S.byCode[p.c] = p; });
+    S.people.forEach(function (p) { p._n = normName(p.n); if (p.c && !S.byCode[p.c]) S.byCode[p.c] = p; });
   }
   function saveCache() {
-    store.set(dataKey(), { config: S.config, people: S.people, ver: S.ver, checkins: S.checkins, groups: S.groups, errors: S.errors, warnings: S.warnings, lastSync: S.lastSync });
+    store.set(dataKey(), { config: S.config, people: S.people, ver: S.ver, checkins: S.checkins, groups: S.groups, errors: S.errors, warnings: S.warnings, lastSync: S.lastSync, logN: S.logN, logRev: S.logRev, merged: S.merged });
   }
   function loadCache() {
     var d = store.get(dataKey(), null);
     if (!d) return;
     S.config = d.config; S.people = d.people || []; S.ver = d.ver || ''; S.checkins = d.checkins || {};
     S.groups = d.groups || []; S.errors = d.errors || []; S.warnings = d.warnings || []; S.lastSync = d.lastSync || '';
+    S.logN = typeof d.logN === 'number' ? d.logN : -1; S.logRev = d.logRev || ''; S.merged = d.merged || {};
     indexPeople();
   }
   function saveQueue() { store.set(K.queue, S.queue); }
   function saveRecent() { store.set(K.recent, S.recent.slice(0, 30)); }
 
+  /** 完整同步：全部換新；輕量同步（d.light）：只加上新增的報到 */
   function applySync(d) {
-    S.config = d.config; S.errors = d.errors || []; S.warnings = d.warnings || []; S.groups = d.groups || [];
-    if (d.people) { S.people = d.people; S.ver = d.ver; indexPeople(); }
-    var map = {};
-    (d.checkins || []).forEach(function (c) { map[c.c] = { tm: c.tm, op: c.op }; });
-    S.checkins = map;
+    if (d.light) {
+      (d.add || []).forEach(function (a) {
+        var c = S.merged[a.c] || a.c;
+        if (!S.checkins[c]) S.checkins[c] = { tm: a.tm, op: a.op };
+      });
+    } else {
+      S.config = d.config; S.errors = d.errors || []; S.warnings = d.warnings || []; S.groups = d.groups || [];
+      if (d.people) { S.people = d.people; indexPeople(); }
+      S.merged = d.merged || {};
+      var map = {};
+      (d.checkins || []).forEach(function (c) { map[c.c] = { tm: c.tm, op: c.op }; });
+      S.checkins = map;
+      S.ver = d.ver || ''; S.logRev = d.logRev || '';
+    }
+    if (typeof d.logN === 'number') S.logN = d.logN;
     S.lastSync = hhmm(Date.now());
     S.online = true;
     saveCache();
@@ -485,7 +540,7 @@
   function syncNow(manual) {
     if (S.syncing || !S.pass) return Promise.resolve();
     S.syncing = true; renderStatus();
-    return callApi('sync', { ver: S.ver }).then(function (d) {
+    return callApi('sync', { ver: S.ver, logRev: S.logRev, logN: S.logN }).then(function (d) {
       if (!d.ok) {
         if (d.code === 'AUTH' || d.code === 'SETUP') { forceLogin(d.error); return; }
         toast(d.error, 'err');
@@ -504,6 +559,7 @@
   function updateRecent(uid, patch) {
     S.recent.forEach(function (r) { if (r.uid === uid) Object.keys(patch).forEach(function (k) { r[k] = patch[k]; }); });
     saveRecent();
+    if (uid === S.resultUid) updateResultState();
   }
 
   function flushQueue() {
@@ -527,9 +583,13 @@
           } else if (r.status === 'already') {
             S.checkins[r.c] = { tm: r.tm, op: r.op };
             updateRecent(q.uid, { st: 'already', msg: '已於 ' + r.tm.slice(5, 16) + ' 由 ' + r.op + ' 報到' });
-            toast((r.n || r.c) + ' 先前已由 ' + r.op + ' 報到（' + r.tm.slice(5, 16) + '），這筆不重複計算', 'warn', 6000);
+            sound('already');
+            if (q.uid !== S.resultUid) toast((r.n || r.c) + ' 先前已由 ' + r.op + ' 報到（' + r.tm.slice(5, 16) + '），這筆不重複計算', 'warn', 6000);
+          } else if (r.status === 'revoked') {
+            updateRecent(q.uid, { st: 'undone' });
           } else {
             updateRecent(q.uid, { st: 'fail', msg: r.msg || '報到失敗' });
+            sound('error');
             toast(r.msg || '報到失敗', 'err');
           }
           removeQueue(q.uid);
@@ -554,6 +614,7 @@
               removeQueue(q.uid);
               return;
             }
+            if (d.status === 'revoked') { updateRecent(q.uid, { st: 'undone' }); removeQueue(q.uid); return; }
             if (d.person && !S.byCode[d.person.c]) { S.people.push(d.person); indexPeople(); S.ver = ''; }
             if (d.c) S.checkins[d.c] = { tm: d.tm, op: d.op };
             updateRecent(q.uid, { st: 'ok', c: d.c });
@@ -615,7 +676,8 @@
     } else if (/^TW\d*$/.test(Q) || /^TMP/.test(Q)) {
       list = S.people.filter(function (p) { return p.c.indexOf(Q) === 0; });
     } else {
-      list = S.people.filter(function (p) { return p.n.indexOf(q) >= 0; });
+      var qn = normName(q);
+      list = S.people.filter(function (p) { return (p._n || normName(p.n)).indexOf(qn) >= 0; });
     }
     return { list: list.slice(0, 40), total: list.length };
   }
@@ -626,6 +688,7 @@
     if (r.code) {
       $('inSearch').value = r.code;
       renderResults();
+      sound('error');
       toast('名單查無 ' + r.code, 'err');
       return;
     }
@@ -634,7 +697,7 @@
   }
 
   /* ---------- 畫面：主畫面 ---------- */
-  function renderAll() { renderStatus(); renderHeader(); renderBanners(); renderResults(); renderRecent(); }
+  function renderAll() { renderStatus(); renderHeader(); renderBanners(); renderResults(); renderRecent(); updateResultState(); }
 
   function renderStatus() {
     var pill = $('netPill'), n = myQueue().length;
@@ -680,7 +743,7 @@
     var tag = a ? (a.pending ? '<span class="tag wait">待送出</span>' : '<span class="tag ok">已報到</span>') : '';
     var walk = p.w ? '<span class="tag walk">現場新增</span> ' : '';
     return '<button class="item" data-code="' + esc(p.c) + '"><div class="main"><div class="nm">' + esc(p.n) + '</div>' +
-      '<div class="meta">' + walk + esc(p.c) + '・' + esc(p.g) + (p.p3 ? '・末碼 ' + esc(p.p3) : '') + '</div></div>' + tag + '</button>';
+      '<div class="meta">' + walk + (xText(p) ? esc(xText(p)) + '・' : '') + esc(p.c) + '・' + esc(p.g) + (p.p3 ? '・末碼 ' + esc(p.p3) : '') + '</div></div>' + tag + '</button>';
   }
 
   function renderResults() {
@@ -702,15 +765,50 @@
       '<div class="hint">找不到人？<button class="linkbtn" data-walkin="">現場新增</button></div>';
   }
 
+  function undoMs() { return ((S.config && S.config.undoMinutes) || 10) * 60000; }
+
   function renderRecent() {
     var box = $('recent');
     var list = S.recent.filter(function (r) { return r.api === S.api; }).slice(0, 15);
     if (!list.length) { box.innerHTML = '<div class="empty">還沒有報到紀錄</div>'; return; }
+    var now = Date.now();
     box.innerHTML = '<div class="list">' + list.map(function (r) {
-      var tag = { pending: '<span class="tag wait">待送出</span>', ok: '<span class="tag ok">完成</span>', already: '<span class="tag warn">先前已報到</span>', fail: '<span class="tag err">失敗</span>' }[r.st] || '';
-      return '<div class="item"><div class="main"><div class="nm">' + esc(r.n) + (r.walk ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
-        '<div class="meta">' + esc(r.tm) + '・' + esc(r.c || '待編號') + '・' + esc(r.g) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' + tag + '</div>';
+      var tag = { pending: '<span class="tag wait">待送出</span>', ok: '<span class="tag ok">完成</span>', already: '<span class="tag warn">先前已報到</span>', fail: '<span class="tag err">失敗</span>', undone: '<span class="tag gone">已撤銷</span>' }[r.st] || '';
+      var canUndo = (r.st === 'ok' || r.st === 'pending') && r.ts && now - r.ts < undoMs();
+      var undo = canUndo ? '<button class="undo" data-undo="' + esc(r.uid) + '">撤銷</button>' : '';
+      return '<div class="item' + (r.st === 'undone' ? ' undone' : '') + '"><div class="main"><div class="nm">' + esc(r.n) + (r.walk ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
+        '<div class="meta">' + esc(r.tm) + (r.x ? '・' + esc(r.x) : '') + '・' + esc(r.c || '待編號') + '・' + esc(r.g) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' +
+        '<div class="side">' + tag + undo + '</div></div>';
     }).join('') + '</div>';
+  }
+
+  /** 撤銷：只限本機、10 分鐘內。還沒送出的直接從手機刪掉；已送出的請後端標記「已撤銷」 */
+  function doUndo(uid) {
+    var r = null;
+    S.recent.forEach(function (x) { if (x.uid === uid) r = x; });
+    if (!r) return;
+    if (!confirm('確定要撤銷「' + r.n + '」的報到嗎？')) return;
+    var queued = S.queue.some(function (q) { return q.uid === uid; });
+    if (queued) {
+      removeQueue(uid);
+      updateRecent(uid, { st: 'undone', msg: '' });
+      toast('已撤銷（尚未送出，直接從手機刪除）');
+      renderAll();
+      return;
+    }
+    callApi('undo', { uid: uid }).then(function (d) {
+      if (!d.ok) { sound('error'); toast(d.error || '撤銷失敗', 'err', 7000); return; }
+      var c = S.merged[d.c] || d.c || r.c;
+      delete S.checkins[c];
+      if (r.walk) { S.people = S.people.filter(function (p) { return p.c !== c; }); indexPeople(); }
+      S.logRev = 'stale';
+      updateRecent(uid, { st: 'undone', msg: '' });
+      saveCache();
+      toast('已撤銷「' + r.n + '」的報到');
+      renderAll();
+    }, function (e) {
+      toast(e.server ? e.message : '需要連線才能撤銷，請稍後再試', 'err');
+    });
   }
 
   /* ---------- 人員卡片與報到 ---------- */
@@ -720,13 +818,15 @@
     var html = '<div class="nm">' + esc(p.n) + (p.w ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
       '<dl class="grid"><dt>學員代號</dt><dd>' + esc(p.c) + '</dd><dt>組別</dt><dd>' + esc(p.g || '—') + '</dd>' +
       '<dt>報名天數</dt><dd>' + esc(p.w ? '（現場新增）' : daysLabel(p.d)) + '</dd>' +
+      (p.x ? '<dt>' + esc((S.config && S.config.listLabel) || '備註') + '</dt><dd>' + esc(p.x) + '</dd>' : '') +
       (p.p3 ? '<dt>手機末碼</dt><dd>' + esc(p.p3) + '</dd>' : '') + '</dl>';
     if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(a.tm) + ' 由 ' + esc(a.op) + (a.pending ? '（本機待送出）' : '') + '</div>';
     $('cardBody').innerHTML = html;
     var b = $('btnDoCheckin');
     b.disabled = !!a || S.errors.length > 0;
     b.textContent = a ? '已報到' : '報到';
-    show('cardOverlay');
+    if (a) sound('already');
+    openModal('cardOverlay');
     setTimeout(function () { if (!b.disabled) b.focus(); }, 50);
   }
 
@@ -738,33 +838,86 @@
     var uid = uuid(), ts = Date.now();
     S.queue.push({ type: 'checkin', api: S.api, uid: uid, code: p.c, ts: ts });
     saveQueue();
-    S.recent.unshift({ api: S.api, uid: uid, c: p.c, n: p.n, g: p.g, tm: hhmm(ts), st: 'pending', walk: !!p.w });
+    S.recent.unshift({ api: S.api, uid: uid, c: p.c, n: p.n, g: p.g, x: xText(p), tm: hhmm(ts), ts: ts, st: 'pending', walk: !!p.w });
     saveRecent();
     hide('cardOverlay');
-    showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '');
+    sound('ok');
+    showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '', uid);
     renderAll();
     flushQueue();
   }
 
-  function showResult(p, msg, warn) {
-    $('resultBody').innerHTML = '<div class="result ok"><div class="icon" aria-hidden="true">到</div><div class="nm">' + esc(p.n) + '</div>' +
+  var AUTO_SCAN_MS = 2500;
+
+  function showResult(p, msg, warn, uid) {
+    $('resultBody').innerHTML = '<div class="result ok" id="resultBox"><div class="icon" aria-hidden="true">到</div><div class="nm">' + esc(p.n) + '</div>' +
       '<div class="say">' + esc(msg) + '</div>' + (warn ? '<div class="warnline">' + esc(warn) + '</div>' : '') + '</div>';
+    S.resultUid = uid || '';
     $('btnResultScan').hidden = !S.fromScanner;
-    show('resultOverlay');
+    $('btnResultScan').textContent = '繼續掃描';
+    openModal('resultOverlay');
+    updateResultState();
+    if (S.fromScanner) startAutoScan();
     setTimeout(function () { (S.fromScanner ? $('btnResultScan') : $('btnResultDone')).focus(); }, 50);
   }
 
+  /* 連續掃描：報到成功後 2.5 秒自動回到相機；遇到「先前已報到」或失敗就停下來 */
+  function startAutoScan() {
+    cancelAuto();
+    var end = Date.now() + AUTO_SCAN_MS;
+    var tick = function () {
+      var left = end - Date.now();
+      if (left <= 0) { S.autoTimer = 0; resultDone(true); return; }
+      $('btnResultScan').textContent = '繼續掃描（' + Math.ceil(left / 1000) + '）';
+      S.autoTimer = setTimeout(tick, 250);
+    };
+    tick();
+  }
+  function cancelAuto() {
+    if (S.autoTimer) { clearTimeout(S.autoTimer); S.autoTimer = 0; }
+    var b = $('btnResultScan'); if (b) b.textContent = '繼續掃描';
+  }
+
+  /** 結果畫面下方的送出狀態：已送出／待送出／先前已報到／失敗 */
+  function updateResultState() {
+    var el = $('resultState');
+    if (!el || $('resultOverlay').hidden) return;
+    if (!S.resultUid) { el.hidden = true; return; }
+    var r = null;
+    S.recent.forEach(function (x) { if (x.uid === S.resultUid) r = x; });
+    el.hidden = false;
+    if (!r) { el.className = 'sendstate'; el.textContent = ''; el.hidden = true; return; }
+    if (r.st === 'ok') { el.className = 'sendstate ok'; el.textContent = '✓ 已送出'; return; }
+    if (r.st === 'already') {
+      cancelAuto();
+      el.className = 'sendstate bad'; el.textContent = '注意：' + (r.msg || '此人先前已報到') + '，這筆不重複計算';
+      var box = $('resultBox');
+      if (box) {
+        box.className = 'result already';
+        box.querySelector('.icon').textContent = '重';
+        box.querySelector('.say').textContent = '這位義工先前已經報到過了，不用再報到。';
+      }
+      return;
+    }
+    if (r.st === 'fail') { cancelAuto(); el.className = 'sendstate bad'; el.textContent = '送出失敗：' + (r.msg || ''); return; }
+    if (r.st === 'undone') { cancelAuto(); el.className = 'sendstate'; el.textContent = '已撤銷'; return; }
+    if (!S.online) { el.className = 'sendstate wait'; el.textContent = '已記錄在手機，網路恢復後自動送出'; return; }
+    el.className = 'sendstate'; el.textContent = '傳送中…';
+  }
+
   function resultDone(scanAgain) {
-    hide('resultOverlay');
+    cancelAuto();
+    S.resultUid = '';
     $('inSearch').value = '';
     renderResults();
-    if (scanAgain) openScanner();
-    else { S.fromScanner = false; $('inSearch').focus(); }
+    if (scanAgain) { hide('resultOverlay'); openScanner(); }
+    else { closeModal('resultOverlay'); S.fromScanner = false; $('inSearch').focus(); }
   }
 
   /* ---------- 現場新增 ---------- */
   function openWalkin(code) {
     hide('cardOverlay');
+    cancelAuto();
     $('toast').hidden = true;
     var q = $('inSearch').value.trim();
     $('wName').value = (!code && q && !/^[\dA-Za-z-]+$/.test(q)) ? q : '';
@@ -772,7 +925,7 @@
     $('wCode').value = code || '';
     $('wGroup').innerHTML = '<option value="">請選擇組別</option>' + S.groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
     $('walkinMsg').hidden = true;
-    show('walkinOverlay');
+    openModal('walkinOverlay');
     setTimeout(function () { $('wName').focus(); }, 50);
   }
 
@@ -787,7 +940,8 @@
     if (code && !CODE_RE.test(code)) return walkinErr('學員代號格式應為 TW 加 8 位數字，沒有就留空');
     if (code && S.byCode[code]) { hide('walkinOverlay'); toast('名單上已有 ' + code + '，請直接報到', 'warn'); openCard(S.byCode[code]); return; }
     var p3 = phone.slice(-3), same = null;
-    S.people.forEach(function (p) { if (!same && p.n === name && p.p3 === p3) same = p; });
+    var nn = normName(name);
+    S.people.forEach(function (p) { if (!same && (p._n || normName(p.n)) === nn && p.p3 === p3) same = p; });
     if (same) { hide('walkinOverlay'); toast('名單上已有同名、手機末碼相同的人，請確認是否同一人', 'warn', 6000); openCard(same); return; }
     var dup = null;
     S.queue.forEach(function (q) { if (q.type === 'walkin' && q.api === S.api && q.data.name === name && digits(q.data.phone) === phone) dup = q; });
@@ -796,11 +950,12 @@
     var uid = uuid(), ts = Date.now();
     S.queue.push({ type: 'walkin', api: S.api, uid: uid, ts: ts, data: { name: name, phone: phone, group: group, code: code } });
     saveQueue();
-    S.recent.unshift({ api: S.api, uid: uid, c: code, n: name, g: group, tm: hhmm(ts), st: 'pending', walk: true });
+    S.recent.unshift({ api: S.api, uid: uid, c: code, n: name, g: group, tm: hhmm(ts), ts: ts, st: 'pending', walk: true });
     saveRecent();
     hide('walkinOverlay');
+    sound('ok');
     var person = { c: code || '', n: name, g: group, d: [], w: 1, t: { '姓名': name, '組別': group } };
-    showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」');
+    showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」', uid);
     renderAll();
     flushQueue();
   }
@@ -848,7 +1003,7 @@
      沒有（iPhone、Windows 電腦）就載入 barcode-detector 元件補上同樣的功能。 */
   var POLYFILL_URL = 'https:' + '/' + '/cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js';
   var FORMATS = ['qr_code', 'code_128'];
-  var scan = { on: false, stream: null, timer: 0, det: null, locked: false, busy: false };
+  var scan = { on: false, stream: null, timer: 0, det: null, locked: false, busy: false, track: null, torch: false };
   var detectorPromise = null;
 
   function nativeDetector() {
@@ -891,7 +1046,8 @@
     if (scan.on) return;
     scan.on = true; scan.locked = false; scan.busy = false;
     S.fromScanner = true;
-    $('scanOverlay').hidden = false;
+    unlockAudio();
+    openModal('scanOverlay');
     scanStatus('啟動相機中…');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       scanStatus('這個瀏覽器無法使用相機，請改用手動輸入', true);
@@ -904,6 +1060,7 @@
     }).then(function (stream) {
       if (!scan.on) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       scan.stream = stream;
+      setupTorch(stream);
       v.srcObject = stream;
       v.setAttribute('playsinline', '');
       return v.play();
@@ -964,9 +1121,30 @@
     }, function () { scan.busy = false; });
   }
 
+  /* 手電筒：只有支援的手機（多半是 Android Chrome）才顯示按鈕 */
+  function setupTorch(stream) {
+    scan.track = stream.getVideoTracks()[0] || null;
+    scan.torch = false;
+    var btn = $('btnTorch');
+    btn.classList.remove('on');
+    var caps = null;
+    try { caps = scan.track && scan.track.getCapabilities ? scan.track.getCapabilities() : null; } catch (e) { caps = null; }
+    btn.hidden = !(caps && caps.torch);
+  }
+  function toggleTorch() {
+    if (!scan.track) return;
+    var on = !scan.torch;
+    scan.track.applyConstraints({ advanced: [{ torch: on }] }).then(function () {
+      scan.torch = on;
+      $('btnTorch').classList.toggle('on', on);
+    }, function () { toast('這支手機無法開啟手電筒', 'warn'); });
+  }
+
   function stopScanner() {
     scan.on = false;
     clearTimeout(scan.timer);
+    scan.track = null; scan.torch = false;
+    $('btnTorch').hidden = true;
     if (scan.stream) { scan.stream.getTracks().forEach(function (t) { t.stop(); }); scan.stream = null; }
     $('scanVideo').srcObject = null;
     $('scanOverlay').hidden = true;
@@ -976,14 +1154,54 @@
   function onScanned(raw) {
     if (scan.locked) return;
     scan.locked = true;
-    beep();
+    sound('scan');
     var code = normCode(raw);
-    stopScanner().then(function () { handleCode(code); });
+    stopScanner().then(function () { handleCode(code); settleHistory(); });
   }
 
-  /* ---------- 面板開關 ---------- */
+  /* ---------- 面板開關 ----------
+     面板打開時在瀏覽器歷史加一筆，Android 按返回鍵只會關掉面板，不會離開報到系統。 */
   function show(id) { $(id).hidden = false; }
   function hide(id) { $(id).hidden = true; }
+  var MODALS = ['scanOverlay', 'cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay'];
+  var ignorePop = false;
+  function anyModal() { return MODALS.some(function (id) { return !$(id).hidden; }); }
+  function inModalState() { return !!(history.state && history.state.vcModal); }
+  function openModal(id) {
+    show(id);
+    try {
+      if (inModalState()) history.replaceState({ vcModal: id }, '');
+      else history.pushState({ vcModal: id }, '');
+    } catch (e) { /* 少數瀏覽器不允許，略過 */ }
+  }
+  /** 面板都關了，就把剛才加的那筆歷史拿掉 */
+  function settleHistory() {
+    if (!anyModal() && inModalState()) { ignorePop = true; history.back(); }
+  }
+  function closeModal(id) {
+    if (id === 'scanOverlay') { S.fromScanner = false; stopScanner(); }
+    else hide(id);
+    if (id === 'resultOverlay') { cancelAuto(); S.resultUid = ''; }
+    settleHistory();
+  }
+  function onBack() {
+    if (ignorePop) { ignorePop = false; return; }
+    cancelAuto();
+    hide('menu');
+    if (!$('scanOverlay').hidden) { S.fromScanner = false; stopScanner(); }
+    MODALS.forEach(function (id) { if (id !== 'scanOverlay') hide(id); });
+    S.resultUid = '';
+  }
+
+  /* ---------- 螢幕常亮：報到畫面開著時不讓手機自動變暗 ---------- */
+  function keepAwake() {
+    if (!('wakeLock' in navigator) || document.hidden || $('viewMain').hidden || S.wake) return;
+    navigator.wakeLock.request('screen').then(function (l) {
+      S.wake = l;
+      l.addEventListener('release', function () { S.wake = null; });
+    }, function () { /* 不支援或被拒絕，略過 */ });
+  }
+  function releaseAwake() { if (S.wake) { try { S.wake.release(); } catch (e) { /* 略過 */ } S.wake = null; } }
 
   /* ---------- 登入／登出 ---------- */
   function showLogin(msg) {
@@ -998,12 +1216,16 @@
   function showMain() {
     $('viewLogin').hidden = true; $('viewMain').hidden = false;
     renderAll();
+    keepAwake();
     setTimeout(function () { getDetector().catch(function () { /* 開相機時會再試一次 */ }); }, 1500);
   }
   function forceLogin(msg) {
     S.pass = ''; store.del(K.pass);
     ['cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay'].forEach(hide);
     stopScanner();
+    cancelAuto();
+    settleHistory();
+    releaseAwake();
     showLogin(msg || '請重新登入');
   }
 
@@ -1017,8 +1239,9 @@
     var btn = $('btnLogin'); btn.disabled = true; btn.textContent = '登入中…';
     var prevApi = S.api;
     S.api = api; S.op = op; S.pass = pass;
-    if (prevApi !== api) { S.config = null; S.people = []; S.byCode = {}; S.ver = ''; S.checkins = {}; loadCache(); }
-    callApi('sync', { ver: S.ver }).then(function (d) {
+    if (prevApi !== api) { S.config = null; S.people = []; S.byCode = {}; S.ver = ''; S.checkins = {}; S.logN = -1; S.logRev = ''; S.merged = {}; loadCache(); }
+    /* 登入一律完整同步 */
+    callApi('sync', {}).then(function (d) {
       if (!d.ok) { S.pass = ''; fail(d.error); return; }
       store.set(K.api, api); store.set(K.op, op); store.set(K.pass, pass);
       applySync(d);
@@ -1035,6 +1258,7 @@
     if (n && !confirm('還有 ' + n + ' 筆報到尚未送出，登出後要等重新登入才會送出。確定登出？')) return;
     hide('menu');
     S.pass = ''; store.del(K.pass);
+    releaseAwake();
     showLogin();
   }
 
@@ -1054,7 +1278,12 @@
     $('inPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
 
     $('btnScan').addEventListener('click', openScanner);
-    $('btnScanClose').addEventListener('click', function () { S.fromScanner = false; stopScanner(); });
+    $('btnScanClose').addEventListener('click', function () { closeModal('scanOverlay'); });
+    $('btnTorch').addEventListener('click', toggleTorch);
+    $('recent').addEventListener('click', function (e) {
+      var u = e.target.closest('[data-undo]');
+      if (u) doUndo(u.getAttribute('data-undo'));
+    });
 
     var inS = $('inSearch');
     inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 120); });
@@ -1077,18 +1306,18 @@
       if (it) { S.fromScanner = false; var p = S.byCode[it.getAttribute('data-code')]; if (p) openCard(p); }
     });
 
-    $('btnDoCheckin').addEventListener('click', doCheckin);
+    $('btnDoCheckin').addEventListener('click', function () { unlockAudio(); doCheckin(); });
     $('btnResultDone').addEventListener('click', function () { resultDone(false); });
     $('btnResultScan').addEventListener('click', function () { resultDone(true); });
     $('btnWalkinSubmit').addEventListener('click', submitWalkin);
 
     document.addEventListener('click', function (e) {
       var c = e.target.closest('[data-close]');
-      if (c) hide(c.getAttribute('data-close'));
+      if (c) closeModal(c.getAttribute('data-close'));
       if (!e.target.closest('#menu') && !e.target.closest('#btnMenu')) hide('menu');
     });
     $('btnMenu').addEventListener('click', function () { $('menu').hidden = !$('menu').hidden; });
-    $('btnStats').addEventListener('click', function () { renderStats(); show('statsOverlay'); });
+    $('btnStats').addEventListener('click', function () { renderStats(); openModal('statsOverlay'); });
     $('statsBody').addEventListener('click', function (e) {
       var tr = e.target.closest('tr.big');
       if (!tr) return;
@@ -1097,7 +1326,7 @@
     });
     $('mSync').addEventListener('click', function () { hide('menu'); flushQueue().then(function () { return syncNow(true); }); });
     $('mLink').addEventListener('click', copyLink);
-    $('mWalkin').addEventListener('click', function () { hide('menu'); openWalkin(''); });
+    $('mWalkin').addEventListener('click', function () { hide('menu'); unlockAudio(); openWalkin(''); });
     $('mLogout').addEventListener('click', doLogout);
   }
 
@@ -1129,6 +1358,13 @@
       if (S.api) loadCache();
       showLogin();
     }
+    window.addEventListener('popstate', onBack);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) keepAwake(); });
+    /* 離線快取：頁面和 iPhone 掃描元件存在手機上，沒網路也打得開、掃得了 */
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* 不支援就算了 */ });
+    }
+    setInterval(function () { if (!$('viewMain').hidden) renderRecent(); }, 30000);
     setInterval(function () { if (!$('viewMain').hidden) syncNow(false); }, 30000);
     setInterval(function () { if (!$('viewMain').hidden) flushQueue(); }, 5000);
     window.addEventListener('online', function () { flushQueue().then(function () { return syncNow(false); }); });
