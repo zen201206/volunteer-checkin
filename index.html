@@ -229,6 +229,16 @@
   .legend { font-size: 14px; color: var(--mute); margin-top: 14px; line-height: 1.7; }
   .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
 
+  /* 網頁自己的對話框（取代手機、電腦的系統視窗） */
+  .overlay.dlg { align-items: center; z-index: 45; }
+  .overlay.dlg .sheet { border-radius: 22px; margin: 16px; max-width: 460px; }
+  .overlay.dlg .sheet::before { display: none; }
+  .overlay.dlg:not([hidden]) .sheet { animation: dlgIn .16s ease-out; }
+  @keyframes dlgIn { from { transform: scale(.96); opacity: .5; } to { transform: none; opacity: 1; } }
+  #dlgMsg { font-size: 18px; line-height: 1.6; white-space: pre-line; }
+  #dlgInput { margin-top: 12px; font-size: 15px; }
+  .btn.danger-fill { background: var(--bad); border-color: var(--bad); color: var(--onacc); }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -367,8 +377,8 @@
 </div>
 
 <!-- 閒置提醒 -->
-<div id="idleOverlay" class="overlay" hidden style="align-items:center">
-  <div class="sheet" style="border-radius:22px;margin:16px">
+<div id="idleOverlay" class="overlay dlg" hidden>
+  <div class="sheet">
     <h3>即將自動登出</h3>
     <p id="idleText" style="font-size:18px">已閒置 19 分鐘，1 分鐘後會自動登出並清除手機上的資料。</p>
     <div class="actions"><button id="btnIdleStay" class="btn primary">繼續使用</button></div>
@@ -401,6 +411,19 @@
   </div>
 </div>
 
+<!-- 確認對話框 -->
+<div id="dlgOverlay" class="overlay dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="sheet">
+    <h3 id="dlgTitle"></h3>
+    <div id="dlgMsg"></div>
+    <input id="dlgInput" class="t" type="text" readonly hidden>
+    <div class="actions">
+      <button id="dlgCancel" class="btn">取消</button>
+      <button id="dlgOk" class="btn primary">確定</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script>
@@ -409,7 +432,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '1.7.0';
+  var VERSION = '1.7.1';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -502,6 +525,35 @@
   function toast(m, type, ms) {
     var el = $('toast'); el.textContent = m; el.className = 'toast' + (type ? ' ' + type : ''); el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, ms || (type === 'err' ? 6000 : 3500));
+  }
+
+  /* ---------- 對話框：和網頁同色系，取代 confirm／prompt ----------
+     ask({ title, msg, ok, danger, noCancel, value }) → Promise<true|false> */
+  var dlgResolve = null;
+  function ask(o) {
+    if (dlgResolve) dlgClose(false);
+    return new Promise(function (resolve) {
+      $('dlgTitle').textContent = o.title || '';
+      $('dlgMsg').textContent = o.msg || '';
+      var inp = $('dlgInput');
+      inp.hidden = o.value == null;
+      inp.value = o.value == null ? '' : o.value;
+      var ok = $('dlgOk');
+      ok.textContent = o.ok || '確定';
+      ok.className = 'btn ' + (o.danger ? 'danger-fill' : 'primary');
+      $('dlgCancel').hidden = !!o.noCancel;
+      $('dlgCancel').textContent = o.cancel || '取消';
+      dlgResolve = resolve;
+      $('dlgOverlay').hidden = false;
+      setTimeout(function () {
+        if (!inp.hidden) { inp.focus(); inp.select(); } else (o.danger ? $('dlgCancel') : ok).focus();
+      }, 30);
+    });
+  }
+  function dlgClose(v) {
+    $('dlgOverlay').hidden = true;
+    var r = dlgResolve; dlgResolve = null;
+    if (r) r(v);
   }
 
   /* ---------- 錯誤回報：記到試算表「錯誤紀錄」分頁（同一個錯誤 5 分鐘只記一次） ---------- */
@@ -743,9 +795,11 @@
   function discardFailed() {
     var list = failedOut();
     if (!list.length) return;
-    if (!confirm('放棄 ' + list.length + ' 筆未送出的報到？這些人要重新報到。')) return;
-    list.forEach(function (q) { dropOut(q.uid); updateRecent(q.uid, { st: 'undone', msg: '已放棄' }); });
-    renderAll();
+    ask({ title: '放棄未送出的報到？', msg: '這 ' + list.length + ' 筆不會送出，這些人要重新報到。', ok: '放棄', danger: true }).then(function (yes) {
+      if (!yes) return;
+      list.forEach(function (q) { dropOut(q.uid); updateRecent(q.uid, { st: 'undone', msg: '已放棄' }); });
+      renderAll();
+    });
   }
 
   /* ---------- 報名天數、回饋訊息（與後端規則相同） ---------- */
@@ -986,7 +1040,9 @@
     var r = null;
     S.recent.forEach(function (x) { if (x.uid === uid) r = x; });
     if (!r) return;
-    if (!confirm('確定要撤銷「' + r.n + '」的報到嗎？')) return;
+    ask({ title: '撤銷報到', msg: '確定要撤銷「' + r.n + '」的報到嗎？', ok: '撤銷', danger: true }).then(function (yes) { if (yes) undoNow(r, uid); });
+  }
+  function undoNow(r, uid) {
     var q = null;
     S.outbox.forEach(function (x) { if (x.uid === uid) q = x; });
     if (q && q.st === 'fail') {
@@ -1549,6 +1605,7 @@
   }
   function onBack() {
     if (ignorePop) { ignorePop = false; return; }
+    if (dlgResolve) dlgClose(false);
     cancelAuto();
     hide('menu');
     if (!$('scanOverlay').hidden) { S.fromScanner = false; stopScanner(); }
@@ -1608,6 +1665,7 @@
   /** 結束這次登入：清掉記憶體裡的名單、紀錄、通行碼，回到登入畫面 */
   function endSession(msg) {
     S.pass = '';
+    if (dlgResolve) dlgClose(false);
     MODALS.concat(['idleOverlay']).forEach(function (id) { if (id !== 'scanOverlay') hide(id); });
     stopScanner();
     cancelAuto();
@@ -1643,18 +1701,19 @@
 
   function doLogout() {
     var n = failedOut().length + S.outbox.filter(function (q) { return q.st === 'sending'; }).length;
-    if (n && !confirm('還有 ' + n + ' 筆報到沒有送出，登出後就不會送了。確定登出？')) return;
     hide('menu');
-    endSession('');
-    $('loginMsg').hidden = true;
+    var go = function () { endSession(''); $('loginMsg').hidden = true; };
+    if (!n) { go(); return; }
+    ask({ title: '還有資料沒有送出', msg: '還有 ' + n + ' 筆報到沒有送出，登出後就不會送了。確定登出？', ok: '登出', danger: true }).then(function (yes) { if (yes) go(); });
   }
 
   function copyLink() {
     hide('menu');
     var url = location.origin + location.pathname + '?api=' + encodeURIComponent(S.api);
     var done = function () { toast('已複製報到連結（不含通行碼）'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('請複製這個連結', url); });
-    else prompt('請複製這個連結', url);
+    var manual = function () { ask({ title: '複製報到連結', msg: '請長按下方連結，選「全選」再「複製」（連結不含通行碼）。', value: url, ok: '完成', noCancel: true }); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, manual);
+    else manual();
   }
 
   /* ---------- 綁定事件 ---------- */
@@ -1681,7 +1740,9 @@
     });
 
     var inS = $('inSearch');
-    inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(onSearchInput, isSelf() ? 450 : 120); });
+    inS.addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(onSearchInput, isSelf() ? 250 : 120); });
+    /* 自行模式：一開始打字就顯示「搜尋中」，不用乾等 */
+    inS.addEventListener('input', function () { if (isSelf() && findReady(inS.value.trim()) && inS.value.trim() !== S.find.q) $('results').innerHTML = '<div class="empty">搜尋中…</div>'; });
     inS.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       e.preventDefault();
@@ -1736,6 +1797,10 @@
       else if (e.target.closest('#btnDiscard')) discardFailed();
     });
     $('btnIdleStay').addEventListener('click', touch);
+    $('dlgOk').addEventListener('click', function () { dlgClose(true); });
+    $('dlgCancel').addEventListener('click', function () { dlgClose(false); });
+    $('dlgOverlay').addEventListener('click', function (e) { if (e.target === $('dlgOverlay') && !$('dlgCancel').hidden) dlgClose(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dlgResolve) dlgClose(false); });
 
     document.addEventListener('click', function (e) {
       var c = e.target.closest('[data-close]');
