@@ -58,6 +58,8 @@
   .login-head .lede { margin: 10px 0 0; font-size: 16px; opacity: .88; }
   .login .box { margin-top: -32px; background: var(--card); border-radius: 18px; padding: 8px 20px 24px; border: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(22,34,30,.45); }
   label.f { display: block; font-size: 15px; color: var(--mute); margin: 16px 0 6px; font-weight: 600; }
+  .frow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .clearop { border: 0; background: none; color: var(--acc); font-size: 15px; font-weight: 600; padding: 16px 0 6px 8px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   input.t, select.t { width: 100%; height: 54px; border: 2px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--card); color: var(--ink); font-size: 17px; }
   input.t:focus, select.t:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(29,86,79,.18); }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 54px; padding: 0 20px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; font-size: 17px; }
@@ -263,7 +265,7 @@
         <input id="inApi" class="t" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
         <div class="hint">由活動負責人提供。用負責人給的報到連結打開，這一欄會自動填好。</div>
       </div>
-      <label class="f" for="inOp">操作人姓名</label>
+      <div class="frow"><label class="f" for="inOp">操作人姓名</label><button id="btnClearOp" class="clearop" type="button" hidden>不是你？清除姓名</button></div>
       <input id="inOp" class="t" type="text" autocomplete="name" maxlength="30" placeholder="例如：王小明">
       <label class="f" for="inPass">通行碼</label>
       <input id="inPass" class="t" type="password" autocomplete="current-password" maxlength="40">
@@ -432,7 +434,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '1.7.1';
+  var VERSION = '1.7.2';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -1649,6 +1651,7 @@
     $('inApi').value = S.api || '';
     $('apiField').hidden = !!(S.api && validApi(S.api) && new URLSearchParams(location.search).get('api'));
     $('inOp').value = S.op || '';
+    $('btnClearOp').hidden = !S.op;
     $('inPass').value = '';
     var m = $('loginMsg');
     if (msg) { m.textContent = msg; m.hidden = false; } else m.hidden = true;
@@ -1727,6 +1730,13 @@
   function bindUI() {
     $('verLogin').textContent = VERSION;
     $('btnLogin').addEventListener('click', doLogin);
+    /* 輪班共用的手機：清掉上一位的姓名（這支手機也不再記住） */
+    $('btnClearOp').addEventListener('click', function () {
+      S.op = ''; store.del(K.op);
+      $('inOp').value = ''; $('btnClearOp').hidden = true;
+      $('inOp').focus();
+    });
+    $('inOp').addEventListener('input', function () { if (!$('inOp').value) $('btnClearOp').hidden = true; });
     $('inPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
 
     $('btnScan').addEventListener('click', openScanner);
