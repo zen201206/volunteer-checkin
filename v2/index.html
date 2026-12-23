@@ -81,8 +81,9 @@
   label.f { display: block; font-size: 15px; color: var(--mute); margin: 16px 0 6px; font-weight: 600; }
   .frow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
   .clearop { border: 0; background: none; color: var(--acc); font-size: 15px; font-weight: 600; padding: 16px 0 6px 8px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  input.t, select.t { width: 100%; height: 54px; border: 2px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--card); color: var(--ink); font-size: 17px; }
-  input.t:focus, select.t:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(29,86,79,.18); }
+  input.t, select.t, button.t { width: 100%; height: 54px; border: 2px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--card); color: var(--ink); font-size: 17px; }
+  button.t:disabled { background: var(--soft); color: var(--mute); }
+  input.t:focus, select.t:focus, button.t:focus-visible { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(29,86,79,.18); }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 54px; padding: 0 20px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; font-size: 17px; }
   .btn:active { transform: translateY(1px); }
   .btn.primary { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
@@ -552,7 +553,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.3.1';
+  var VERSION = '2.3.2';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
