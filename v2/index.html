@@ -53,6 +53,9 @@
   /* 登入 */
   .login { min-height: 100vh; min-height: 100dvh; }
   .login-head { background: var(--acc); color: var(--onacc); border-bottom: 4px solid var(--c2); padding: calc(48px + env(safe-area-inset-top)) 0 56px; }
+  .login-head { position: relative; }
+  .adminlink { position: absolute; right: 16px; top: calc(14px + env(safe-area-inset-top)); color: var(--onacc); font-size: 14px; text-decoration: none; padding: 6px 12px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; opacity: .9; }
+  .adminlink:hover { opacity: 1; background: rgba(255,255,255,.12); }
   .login-head .wrap { padding-bottom: 0; }
   .login-head h1 { margin: 0; font-size: 44px; line-height: 1.15; }
   .login-head .lede { margin: 10px 0 0; font-size: 16px; opacity: .88; }
@@ -251,7 +254,7 @@
 
 <!-- 登入 -->
 <section id="viewLogin" class="login" hidden>
-  <div class="login-head">
+  <div class="login-head"><a class="adminlink" href="../admin/">管理後台</a>
     <div class="wrap">
       <h1 class="t-title">義工報到</h1>
       <p class="lede">輸入你的姓名與通行碼，就能開始幫大家報到。</p>
@@ -431,7 +434,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.0.0';
+  var VERSION = '2.0.1';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
