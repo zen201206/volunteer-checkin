@@ -129,6 +129,24 @@
   tr.gone td { color: var(--mute); text-decoration: line-through; } tr.gone .pill { text-decoration: none; }
   td a[href^="tel:"] { white-space: nowrap; }
 
+  /* 活動設定、紀錄 */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .stnote { margin: 0 0 14px; } .abtn { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .modes label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; }
+  .modes label:has(input:checked) { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } .modes input { margin-top: 5px; accent-color: var(--acc); }
+  .checks input, .pick input { accent-color: var(--acc); } .checks label.bad { border-color: var(--bad); color: var(--bad); }
+  .vars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; } .vars .hint { margin: 0; }
+  .dayrow { display: grid; grid-template-columns: 190px minmax(0, 260px) auto; gap: 8px; align-items: center; justify-content: start; margin-bottom: 8px; }
+  .cuts { display: grid; gap: 8px; } .cuts > div { display: grid; grid-template-columns: 70px 120px 150px; gap: 8px; align-items: center; }
+  .t:disabled { background: var(--soft); color: var(--mute); }
+  .warnbox { background: var(--warn-bg); border-color: #dcc48f; } .warnbox ul { margin: 0; padding-left: 20px; }
+  .savebar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 12px 16px; margin-bottom: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px -12px rgba(22,34,30,.5); } .savebar .sp { flex: 1; }
+  body:has(#vApp:not([hidden]) .savebar) .toast { bottom: 96px; }
+  .dirty { color: var(--warn); font-weight: 700; }
+  .pick { display: grid; gap: 8px; margin-top: 14px; } .pick label { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .filters.two { grid-template-columns: 2fr 1fr; } .tm { white-space: nowrap; font-variant-numeric: tabular-nums; } .wrapany { overflow-wrap: anywhere; min-width: 180px; }
+
   /* 對話框 */
   .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(22,34,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .dlg { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--card); border-radius: 18px; padding: 20px 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
@@ -148,6 +166,8 @@
     .side .later { display: none; }
     main { padding: 16px; }
     .app-card .row { grid-template-columns: 1fr; }
+    .top { gap: 8px; padding: 0 12px; } .top .brand { font-size: 18px; white-space: nowrap; } .top .who { font-size: 13px; white-space: nowrap; overflow: hidden; } .top .who b { display: none; }
+    .g2, .modes { grid-template-columns: 1fr; } .dayrow { grid-template-columns: 1fr 1fr auto; } .cuts > div { grid-template-columns: 52px 1fr 1fr; }
     .filters { grid-template-columns: 1fr 1fr; } .filters #rq { grid-column: 1 / 3; }
     .card { padding: 14px 12px; } .top { height: 56px; } #dataBox table.tb th, #dataBox table.tb td { padding: 9px 6px; } #dataBox .nm, #dataBox td:first-child, #dataBox td.dl { white-space: nowrap; } .tog { width: 22px; margin-right: 2px; } .num tr.fn td:first-child { padding-left: 34px; }
     table.tb .hide-sm { display: none; }
@@ -259,9 +279,11 @@
     <button class="nav" data-view="roster">義工名單</button>
     <button class="nav" data-view="diff">差異清單</button>
     <button class="nav" data-view="meals">用餐</button>
+    <button class="nav" data-view="settings" data-admin>活動設定</button>
+    <button class="nav" data-view="logs" data-admin>紀錄</button>
     <button class="nav" data-view="accounts" data-admin>帳號管理 <span id="pendBadge" class="badge" hidden></span></button>
     <button class="nav" data-view="mine">我的帳號</button>
-    <div class="later" data-admin>活動設定、名單編輯與匯入、分析：之後加入</div>
+    <div class="later" data-admin>名單編輯與匯入、分析：之後加入</div>
   </nav>
   <main id="main"></main>
 </section>
@@ -274,7 +296,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.1.0';
+  var VERSION = '2.2.0';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -286,7 +308,7 @@
   window.addEventListener('unhandledrejection', function (e) { var r = e.reason; showFatal('程式錯誤：' + ((r && r.message) || r)); });
   function showFatal(m) { var el = $('fatal'); el.textContent = m + '（請重新整理頁面）'; el.hidden = false; }
 
-  var S = { gen: 0, token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null, ev: '', data: {}, f: null };
+  var S = { gen: 0, token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null, ev: '', data: {}, f: null, dirty: false, set: null, lf: null };
   function isAdmin() { return S.me && S.me.role === ROLE_ADMIN; }
 
   /* ---------- 小工具 ---------- */
@@ -309,12 +331,12 @@
   }
 
   /* ---------- 後端 ---------- */
-  function api(action, payload) {
+  function api(action, payload, ms) {
     var body = { action: action, token: S.token };
     if (payload) Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
     if (!/^https:/.test(API_URL)) return Promise.reject(new Error('系統尚未設定後端網址（v2/config.js）'));
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 40000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 40000);
     return fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) { return res.text(); })
       .then(function (t) {
@@ -366,7 +388,7 @@
   }
   function logout(msg) {
     var t = S.token;
-    S.token = ''; S.me = null; S.events = null; S.accounts = null; S.pending = []; S.data = {}; S.ev = ''; S.f = null; $('main').innerHTML = '';
+    S.token = ''; S.me = null; S.events = null; S.accounts = null; S.pending = []; S.data = {}; S.ev = ''; S.f = null; S.dirty = false; S.set = S.lf = null; $('main').innerHTML = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* 略過 */ }
     if (t) api('a.logout', { token: t }).catch(function () { /* 略過 */ });
     closeDlg(null);
@@ -377,14 +399,15 @@
     if (me.mustChange) { showView('vMust'); $('mustMsg').hidden = true; $('mOld').value = ''; $('mNew').value = ''; $('mNew2').value = ''; setTimeout(function () { $('mOld').focus(); }, 30); return; }
     showView('vApp');
     $('meName').textContent = me.name;
-    $('meRole').textContent = me.role;
+    $('meRole').textContent = me.primary ? '主要總管理' : me.role;
     $('meRole').className = 'pill ' + (me.role === ROLE_ADMIN ? 'admin' : 'off');
     Array.prototype.forEach.call(document.querySelectorAll('[data-admin]'), function (el) { el.hidden = !isAdmin(); });
     go(S.view || 'events');
     if (isAdmin()) refreshPending();
   }
   function go(view) {
-    if (view === 'accounts' && !isAdmin()) view = 'events';
+    if (ADMIN_VIEWS.indexOf(view) >= 0 && !isAdmin()) view = 'events';
+    S.dirty = false;
     S.view = view;
     S.gen++;
     Array.prototype.forEach.call(document.querySelectorAll('.side .nav'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === view); });
@@ -501,6 +524,7 @@
       list.map(function (e) {
         var acts = (e.ok && !e.disabled ? '<button class="btn sm primary" data-see="' + esc(e.code) + '">查看</button>' : '') + '<button class="btn sm" data-link="' + esc(e.code) + '">複製報到連結</button>';
         if (isAdmin()) {
+          if (e.ok && !e.disabled) acts += '<button class="btn sm" data-set="' + esc(e.code) + '">設定</button>';
           acts += '<button class="btn sm" data-apply="' + esc(e.code) + '" title="在試算表直接改了名單內容後，按這裡讓報到頁立刻用新名單">套用名單變更</button>';
           acts += '<a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https:' + '/' + '/docs.google.com/spreadsheets/d/' + encodeURIComponent(e.sheetId) + '/edit">開啟試算表</a>';
           acts += '<button class="btn sm" data-toggle="' + esc(e.code) + '">' + (e.disabled ? '啟用' : '停用') + '</button>';
@@ -514,12 +538,12 @@
           '<td>' + e.myGroups.map(function (g) { return '<span class="chip" style="padding-right:10px">' + esc(g) + '</span>'; }).join('') + '</td>' +
           '<td><div class="acts">' + acts + '</div></td></tr>';
       }).join('') + '</tbody></table>' +
-      '<p class="hint">報到連結發給報到台人員使用' + (isAdmin() ? '；通行碼請在活動試算表的「設定」分頁設定，並另外口頭告知。直接在試算表改了名單內容（姓名、手機、組別等）後，按「套用名單變更」才會立刻生效，否則最多 10 分鐘。' : '，通行碼請向總管理索取。') + '</p>';
+      '<p class="hint">報到連結發給報到台人員使用' + (isAdmin() ? '；通行碼在「活動設定」查看或修改，請另外口頭告知。直接在試算表改了名單內容（姓名、手機、組別等）後，按「套用名單變更」才會立刻生效，否則最多 10 分鐘。' : '，通行碼請向總管理索取。') + '</p>';
   }
   function eventByCode(code) { return (S.events || []).filter(function (e) { return e.code === code; })[0]; }
 
   function createEvent() {
-    dialog('<h3>新增活動</h3><p class="hint">系統會從活動範本複製一份新的試算表，狀態為「演練」。日期、通行碼、名單等請到新試算表設定（第二階段會改在後台設定）。</p>' +
+    dialog('<h3>新增活動</h3><p class="hint">系統會從活動範本複製一份新的試算表，狀態為「演練」。建立後先到新試算表貼上義工名單，再到「活動設定」設日期和通行碼。</p>' +
       '<label class="f" for="dName">活動名稱</label><input id="dName" class="t" maxlength="60" placeholder="例如：2027 祈願法會">', {
       ok: '建立', validate: function () {
         var name = $('dName').value.trim();
@@ -575,7 +599,8 @@
   }
 
   /* ---------- 查看：報到狀況、義工名單、差異清單、用餐（只讀） ---------- */
-  var VIEWS = { status: '報到狀況', roster: '義工名單', diff: '差異清單', meals: '用餐' };
+  var VIEWS = { status: '報到狀況', roster: '義工名單', diff: '差異清單', meals: '用餐', settings: '活動設定', logs: '紀錄' };
+  var ADMIN_VIEWS = ['settings', 'logs', 'accounts'];
   var EV_KEY = 'vc2:admin:ev';
   var DATA_FRESH_MS = 60000;   // 切換頁面時，超過這個時間就重新讀取
   var PAGE_ROWS = 200;
@@ -600,7 +625,7 @@
     var view = S.view;
     $('main').innerHTML = '<div class="ph"><h1>' + VIEWS[view] + '</h1><select id="evPick" class="t" style="width:auto;max-width:100%" aria-label="選擇活動"><option>讀取中…</option></select><span id="evSt"></span><span class="sp"></span><span class="sub" id="dataAt"></span><button class="btn" id="dataRefresh">重新整理</button></div>' +
       '<div id="dataBox"><div class="card"><div class="loading">讀取中…</div></div></div>';
-    $('dataRefresh').onclick = function () { renderData(true); };
+    $('dataRefresh').onclick = function () { leave(function () { renderData(true); }); };
     var box = $('dataBox');
     needEvents().then(function () {
       if (gen !== S.gen) return null;
@@ -608,7 +633,9 @@
       var list = S.events.filter(function (e) { return !e.disabled; });
       if (!S.ev) { $('evPick').hidden = true; box.innerHTML = '<div class="card"><div class="empty">' + (isAdmin() ? '還沒有可以查看的活動。' : '你目前沒有任何活動的權限，可以到「我的帳號」申請。') + '</div></div>'; return null; }
       $('evPick').innerHTML = list.map(function (e) { return '<option value="' + esc(e.code) + '"' + (e.code === S.ev ? ' selected' : '') + '>' + esc(e.name + '（' + e.code + '）') + '</option>'; }).join('');
-      $('evPick').onchange = function () { setEv($('evPick').value); renderData(); };
+      $('evPick').onchange = function () { leave(function () { setEv($('evPick').value); renderData(); }); };
+      var own = { settings: 'a.settings', logs: 'a.logs' }[view];
+      if (own) return api(own, { ev: S.ev }).then(function (d) { if (!d.ok) throw new Error(d.error); return d; });
       var c = S.data[S.ev];
       if (c && !force && Date.now() - c.at < DATA_FRESH_MS) return c.d;
       return api('a.data', { ev: S.ev }).then(function (d) {
@@ -620,7 +647,7 @@
       if (!d || gen !== S.gen) return;
       $('evSt').innerHTML = statusPill(d.status);
       $('dataAt').textContent = '資料時間 ' + d.now.slice(11);
-      ({ status: drawStatus, roster: drawRoster, diff: drawDiff, meals: drawMeals })[view](d);
+      ({ status: drawStatus, roster: drawRoster, diff: drawDiff, meals: drawMeals, settings: drawSettings, logs: drawLogs })[view](d);
     }).catch(function (e) { if (!e.quiet && gen === S.gen) box.innerHTML = '<div class="card"><div class="empty">' + esc(e.message) + '</div></div>'; });
   }
   function scopeNote(d) { return d.groups ? '<p class="hint scope">你的權限範圍：' + esc(d.groups.join('、')) + '</p>' : ''; }
@@ -767,6 +794,168 @@
         return '<tr><td class="nm">' + esc(m.k) + '</td>' + (show ? '<td class="n main">' + m.now + '</td>' : '') + '<td class="n' + (show ? '' : ' main') + '">' + m.arr + '</td>' + (show ? '<td class="n">' + sign(m.now - m.arr) + '</td><td class="n">' + num(m.plus) + '</td><td class="n">' + num(m.minus) + '</td>' : '') + '<td class="n mute">' + m.reg + '</td><td class="n mute">' + (m.reg - m.arr) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="hint">' + (show ? '現場回報份數＝已報到的人（含現場新增），有回報用最新一筆，沒回報沿用報名資料。' : '') + '預報＝已報到的人在報名時登記的份數。</p></div>';
     $('expMeal').onclick = function () { exportXlsx(this, d, 'meals', null, '用餐'); };
+  }
+
+  /* ---------- 活動設定（總管理） ---------- */
+  var MODE_NOTE = { 快速: '掃到就報到，不顯示回饋訊息', 完整: '先確認人員卡片再報到，顯示回饋訊息', 自行: '義工用自己的手機報到，並回報用餐' };
+  function isMealHead(h) { return /[早午晚]餐|餐$|點心|藥石|早齋|午齋/.test(h); }
+  function drawSettings(d) {
+    var v = d.v, box = $('dataBox');
+    S.set = { d: d, days: v.days.map(function (x) { return { date: x.date, col: x.col }; }) };
+    setDirty(false);
+    var fixed = ['學員代號', '姓名', '手機', '組別', '大組', '區域', '班級', '性別'];
+    var opt = function (a, t, cur) { return '<option value="' + esc(a) + '"' + (a === cur ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    var mealHeads = d.heads.filter(isMealHead); v.meals.forEach(function (m) { if (mealHeads.indexOf(m) < 0) mealHeads.push(m); });
+    var mealNames = []; mealHeads.forEach(function (m) { var k = m.search(/\s/), n = k > 0 ? m.slice(k).trim() : m; if (mealNames.indexOf(n) < 0) mealNames.push(n); });
+    Object.keys(v.cutoffs).forEach(function (n) { if (mealNames.indexOf(n) < 0) mealNames.push(n); });
+    var dt = function (s) { return s ? s.replace(/\//g, '-').replace(' ', 'T') : ''; };
+    var total = d.drill.reduce(function (a, x) { return a + x.n; }, 0);
+    var auto = d.status !== d.statusSet;
+    var issues = d.errors.map(function (m) { return '<li><b class="warnt">' + esc(m) + '</b></li>'; }).concat(d.warnings.map(function (m) { return '<li>' + esc(m) + '</li>'; }));
+    box.innerHTML =
+      '<div class="card"><h2>活動狀態　' + statusPill(d.status) + '</h2>' +
+      '<p class="stnote">' + (auto ? '設定是「正式」，但最後活動日已過 3 天，系統自動視為已結束。要重新使用，請先切回演練、改活動日期。' : d.statusSet === '演練' ? '測試與熟悉操作用。不限開放時間，報到資料可以清除。' : d.statusSet === '正式' ? '活動進行中。活動日期和用餐欄位鎖住，不能清除報到資料。' : '報到頁已關閉，無法再登入。') + '</p>' +
+      '<div class="acts">' + (d.statusSet === '演練' ? '<button class="btn primary" id="toLive">切換為正式</button><button class="btn" id="clearDrill"' + (total ? '' : ' disabled') + '>清除演練資料（' + total + ' 筆）</button>' : '') +
+      (d.statusSet === '正式' ? '<button class="btn primary" id="toEnd">結束活動</button>' : '') + (d.statusSet !== '演練' ? '<button class="btn" id="toDrill">切回演練</button>' : '') + (d.statusSet === '已結束' ? '<button class="btn" id="toLive">重新開放（正式）</button>' : '') + '</div></div>' +
+      (issues.length ? '<div class="card warnbox"><h2>需要留意（' + issues.length + '）</h2><ul>' + issues.join('') + '</ul></div>' : '') +
+      '<form id="setForm" autocomplete="off"><div class="card"><h2>基本設定</h2><div class="g2">' +
+      '<div><label class="f" for="sName">活動名稱</label><input id="sName" class="t" maxlength="60" value="' + esc(v.name) + '"></div>' +
+      '<div><label class="f" for="sPass">報到通行碼</label><input id="sPass" class="t mono" maxlength="20" value="' + esc(v.pass) + '"><p class="hint">4～20 個英文字母或數字，報到台人員共用。改了之後，手機要用新的重新登入。</p></div></div>' +
+      '<label class="f">報到模式</label><div class="modes">' + Object.keys(MODE_NOTE).map(function (m) { return '<label><input type="radio" name="sMode" value="' + m + '"' + (v.mode === m ? ' checked' : '') + '><span><b>' + m + '</b><br><span class="sub">' + MODE_NOTE[m] + '</span></span></label>'; }).join('') + '</div>' +
+      '<label class="f" for="sTpl">報到成功的訊息</label><textarea id="sTpl" class="t" maxlength="500">' + esc(v.template) + '</textarea><div class="vars"><span class="hint">點一下插入：</span>' + ['姓名', '組別'].concat(d.heads.filter(function (h) { return ['班級', '寢室號碼', '區域'].indexOf(h) >= 0; }), d.sysVars).map(function (h) { return '<button type="button" class="btn sm" data-var="' + esc(h) + '">' + esc(h) + '</button>'; }).join('') + '</div>' +
+      '<div class="g2"><div><label class="f" for="sLf">報到頁多顯示的名單欄位</label><select id="sLf" class="t">' + opt('', '（不顯示）', v.listField) + (v.listField && d.heads.indexOf(v.listField) < 0 ? opt(v.listField, v.listField + '（名單沒有這一欄）', v.listField) : '') + d.heads.filter(function (h) { return ['學員代號', '姓名', '手機', '組別'].indexOf(h) < 0; }).map(function (h) { return opt(h, h, v.listField); }).join('') + '</select></div>' +
+      '<div><label class="f" for="sLl">畫面上的稱呼</label><input id="sLl" class="t" maxlength="20" placeholder="例如：寢室" value="' + esc(v.listLabel) + '"></div></div></div>' +
+      '<div class="card"><h2>活動日期與用餐' + (d.locked ? '　<span class="pill off">已鎖住</span>' : '') + '</h2>' + (d.locked ? '<p class="hint" style="margin-top:0">「' + esc(d.statusSet) + '」狀態不能改，避免報到率和用餐份數對不上。真的要改，請先切回演練。</p>' : '') +
+      '<label class="f">活動日期與名單的出席欄位</label><div id="dayRows"></div>' + (d.locked ? '' : '<button type="button" class="btn sm" id="addDay">＋ 加一天</button>') +
+      '<label class="f">用餐欄位</label><div class="checks" id="mealBox">' + (mealHeads.length ? mealHeads.map(function (m) { return '<label' + (d.heads.indexOf(m) < 0 ? ' class="bad" title="名單沒有這一欄"' : '') + '><input type="checkbox" value="' + esc(m) + '"' + (v.meals.indexOf(m) >= 0 ? ' checked' : '') + (d.locked ? ' disabled' : '') + '>' + esc(m) + (d.heads.indexOf(m) < 0 ? '（名單沒有）' : '') + '</label>'; }).join('') : '<span class="hint">名單裡沒有用餐欄位。標題寫成「12/5 午餐」這樣，這裡就會出現。</span>') + '</div></div>' +
+      '<div class="card" id="selfCard"><h2>自行模式</h2><p class="hint" style="margin-top:0">只有報到模式選「自行」才會用到。</p><div class="g2"><div><label class="f" for="sOf">開放報到起</label><input id="sOf" class="t" type="datetime-local" value="' + dt(v.openFrom) + '"></div><div><label class="f" for="sOt">開放報到迄</label><input id="sOt" class="t" type="datetime-local" value="' + dt(v.openTo) + '"></div></div><p class="hint">空白＝不限。演練時不受這個時間限制。</p>' +
+      (mealNames.length ? '<label class="f">用餐回報截止</label><div class="cuts">' + mealNames.map(function (n) { var c = (v.cutoffs[n] || '').split(' '); return '<div data-cut="' + esc(n) + '"><b>' + esc(n) + '</b><select class="t" aria-label="' + esc(n) + '截止日">' + ['前一天', '當天'].map(function (x) { return opt(x, x, c[0] || '當天'); }).join('') + '</select><input class="t" type="time" aria-label="' + esc(n) + '截止時間" value="' + esc(c[1] || '') + '"></div>'; }).join('') + '</div><p class="hint">過了截止仍可回報，會標註「逾時」。時間空白＝不設截止。</p>' : '') + '</div>' +
+      '<div class="savebar"><span id="saveMsg" class="sub">沒有未儲存的變更</span><span class="sp"></span><button type="button" class="btn" id="setUndo" disabled>還原</button><button type="submit" class="btn primary" id="setSave" disabled>儲存設定</button></div></form>' +
+      '<div class="card"><h2>統計分頁</h2><p class="hint" style="margin-top:0">後台的報到狀況隨時是最新數字。試算表的「統計」「差異清單」分頁要按這裡才會更新。</p><div class="acts" style="align-items:center"><button class="btn" id="runStats">更新統計</button><a class="btn abtn" target="_blank" rel="noopener" href="https:' + '/' + '/docs.google.com/spreadsheets/d/' + encodeURIComponent(d.sheetId) + '/edit">開啟試算表</a><span class="sub" id="statsAt">' + (d.statsAt ? '上次更新 ' + esc(d.statsAt) : '還沒更新過') + '</span></div></div>';
+    var drawDays = function () {
+      var used = d.heads.filter(function (h) { return fixed.indexOf(h) < 0 && !isMealHead(h) && h !== '寢室號碼'; });
+      $('dayRows').innerHTML = S.set.days.map(function (x, i) {
+        return '<div class="dayrow"><input class="t" type="date" aria-label="日期" value="' + esc(x.date.replace(/\//g, '-')) + '"' + (d.locked ? ' disabled' : '') + ' data-di="' + i + '"><select class="t" aria-label="名單出席欄位" data-dc="' + i + '"' + (d.locked ? ' disabled' : '') + '>' + opt('', '選名單的出席欄位', x.col) + (x.col && used.indexOf(x.col) < 0 ? opt(x.col, x.col + '（名單沒有這一欄）', x.col) : '') + used.map(function (h) { return opt(h, h, x.col); }).join('') + '</select>' + (d.locked ? '' : '<button type="button" class="btn sm" data-dd="' + i + '" aria-label="刪除這一天">刪除</button>') + '</div>';
+      }).join('') || '<p class="hint">還沒有活動日期</p>';
+      each('[data-di]', function (el) { el.onchange = function () { S.set.days[+el.getAttribute('data-di')].date = el.value.replace(/-/g, '/'); }; });
+      each('[data-dc]', function (el) { el.onchange = function () { S.set.days[+el.getAttribute('data-dc')].col = el.value; }; });
+      each('[data-dd]', function (el) { el.onclick = function () { S.set.days.splice(+el.getAttribute('data-dd'), 1); drawDays(); setDirty(true); }; });
+    };
+    drawDays();
+    if ($('addDay')) $('addDay').onclick = function () {
+      var last = S.set.days[S.set.days.length - 1], nx = '';
+      if (last && last.date) { var p = last.date.split('/'), t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)); nx = t.toISOString().slice(0, 10).replace(/-/g, '/'); }
+      var guess = nx ? Number(nx.slice(5, 7)) + '/' + Number(nx.slice(8)) : '';
+      S.set.days.push({ date: nx, col: d.heads.indexOf(guess) >= 0 ? guess : '' }); drawDays(); setDirty(true);
+    };
+    var selfOn = function () { $('selfCard').hidden = $('setForm').querySelector('[name=sMode]:checked').value !== '自行'; };
+    selfOn();
+    each('[data-var]', function (b) { b.onclick = function () { var t = $('sTpl'), a = t.selectionStart, s = '{{' + b.getAttribute('data-var') + '}}'; t.value = t.value.slice(0, a) + s + t.value.slice(t.selectionEnd); t.focus(); t.selectionStart = t.selectionEnd = a + s.length; setDirty(true); }; });
+    ['input', 'change'].forEach(function (e) { $('setForm').addEventListener(e, function () { setDirty(true); selfOn(); }); });
+    $('setUndo').onclick = function () { drawSettings(d); };
+    $('setForm').onsubmit = function (e) { e.preventDefault(); saveSettings(); };
+    var on = function (id, f) { if ($(id)) $(id).onclick = function () { if (S.dirty) { toast('請先儲存或還原設定', true); return; } f(this); }; };
+    on('toLive', function () { liveDlg(d, total); });
+    on('toEnd', function () { statusDlg('結束活動', '結束後，報到台的手機會登出，也無法再報到。資料都會保留，之後可以重新開放。', '結束活動', '已結束', true); });
+    on('toDrill', function () { statusDlg('切回演練', '<b>現有的報到資料會保留</b>，但在演練狀態下可以被清除，請小心。手機會顯示「演練」，用餐回報不標逾時。改好之後，記得再切換為正式，<b>而且不要勾選清除資料</b>。', '切回演練', '演練', true); });
+    on('clearDrill', function () { clearDlg(d); });
+    on('runStats', function (b) { runStats(b); });
+  }
+  function setDirty(on) {
+    S.dirty = on;
+    if (!$('setSave')) return;
+    $('setSave').disabled = $('setUndo').disabled = !on;
+    $('saveMsg').textContent = on ? '有變更還沒儲存' : '沒有未儲存的變更';
+    $('saveMsg').className = on ? 'dirty' : 'sub';
+  }
+  function saveSettings() {
+    var d = S.set.d, gen = S.gen, cut = {};
+    each('[data-cut]', function (el) { var t = el.querySelector('input').value; cut[el.getAttribute('data-cut')] = t ? el.querySelector('select').value + ' ' + t : ''; });
+    var dt = function (id) { return $(id).value ? $(id).value.replace('T', ' ').replace(/-/g, '/').slice(0, 16) : ''; };
+    var v = {
+      name: $('sName').value, pass: $('sPass').value, mode: $('setForm').querySelector('[name=sMode]:checked').value, template: $('sTpl').value, listField: $('sLf').value, listLabel: $('sLl').value,
+      openFrom: dt('sOf'), openTo: dt('sOt'), cutoffs: cut, days: d.locked ? d.v.days : S.set.days,
+      meals: d.locked ? d.v.meals : Array.prototype.map.call($('mealBox').querySelectorAll('input:checked'), function (i) { return i.value; }),
+    };
+    var b = $('setSave'); b.disabled = true; b.textContent = '儲存中…';
+    api('a.settingsSave', { ev: d.ev, rev: d.rev, v: v }, 90000).then(function (r) {
+      if (gen !== S.gen) return;
+      if (!r.ok) throw new Error(r.error);
+      settingsDone(r); toast(r.changed ? '已儲存 ' + r.changed + ' 項變更' : '內容沒有不同');
+    }).catch(function (e) { if (gen === S.gen && $('setSave')) { b.disabled = false; b.textContent = '儲存設定'; } fail(e); });
+  }
+  /* 設定或狀態改過：清單和其他頁面的資料都要重讀 */
+  function settingsDone(r) {
+    delete S.data[r.ev]; S.events = null;
+    $('evSt').innerHTML = statusPill(r.status);
+    var o = $('evPick').options[$('evPick').selectedIndex]; if (o) o.textContent = r.v.name + '（' + r.ev + '）';
+    drawSettings(r);
+  }
+  function statusDlg(title, html, ok, to, danger) {
+    var ev = S.ev;
+    dialog('<h3>' + esc(title) + '</h3><p>' + html + '</p>', { ok: ok, danger: danger, validate: function () {
+      return api('a.status', { ev: ev, to: to }, 90000).then(function (r) { if (!r.ok) return r.error; if (S.view === 'settings' && S.ev === ev) settingsDone(r); toast('已切換為「' + r.statusSet + '」'); return true; });
+    } });
+  }
+  function drillText(d) { return d.drill.map(function (x) { return x.name + ' ' + x.n + ' 筆'; }).join('、'); }
+  function afterClear(r) { return r.cleared && r.cleared.backup ? '已清除：' + r.cleared.text + '。備份放在「活動檔案」資料夾' : ''; }
+  function liveDlg(d, total) {
+    var first = d.statusSet === '演練';
+    dialog('<h3>' + (first ? '切換為正式' : '重新開放') + '</h3><p>切換後就是真正的報到。活動日期和用餐欄位會鎖住，手機的「演練」提示會消失。</p>' +
+      (first && total ? '<div class="pwnote"><b>目前有演練資料</b><br>' + esc(drillText(d)) + '</div><div class="pick"><label><input type="radio" name="lc" value="y"> 清除，從零開始（先自動備份一份）</label><label><input type="radio" name="lc" value="n"> 保留，這些算正式的報到資料</label></div>' +
+        '<div id="lcWord" hidden><label class="f" for="cWord">確定要清除，請輸入「清除」</label><input id="cWord" class="t" autocomplete="off"></div>' : ''), {
+      ok: first ? '切換為正式' : '重新開放', validate: function () {
+        var pick = $('dlgBox').querySelector('[name=lc]:checked'), clear = !!pick && pick.value === 'y';
+        if (first && total && !pick) return '請先選擇演練資料要清除還是保留';
+        if (clear && $('cWord').value.trim() !== '清除') return '請輸入「清除」兩個字';
+        return api('a.status', { ev: d.ev, to: '正式', clear: clear, word: clear ? '清除' : '' }, 120000).then(function (r) {
+          if (!r.ok) return r.error;
+          if (S.view === 'settings' && S.ev === d.ev) settingsDone(r);
+          toast('已切換為正式。' + afterClear(r)); return true;
+        });
+      } });
+    Array.prototype.forEach.call($('dlgBox').querySelectorAll('[name=lc]'), function (i) { i.onchange = function () { $('lcWord').hidden = i.value !== 'y'; if (i.value === 'y') $('cWord').focus(); }; });
+  }
+  function clearDlg(d) {
+    dialog('<h3>清除演練資料</h3><p>會清除：' + esc(drillText(d)) + '。</p><p class="hint">義工名單和設定不動。清除前會自動備份整份試算表到「活動檔案」資料夾，備份裡有個資，確認不需要後請手動刪除。</p><label class="f" for="cWord">請輸入「清除」</label><input id="cWord" class="t" autocomplete="off">', {
+      ok: '清除', danger: true, validate: function () {
+        if ($('cWord').value.trim() !== '清除') return '請輸入「清除」兩個字';
+        return api('a.clearDrill', { ev: d.ev, word: '清除' }, 120000).then(function (r) { if (!r.ok) return r.error; if (S.view === 'settings' && S.ev === d.ev) settingsDone(r); toast(afterClear(r) || '原本就沒有演練資料'); return true; });
+      } });
+  }
+  function runStats(b) {
+    var ev = S.ev; b.disabled = true; b.textContent = '更新中，約需半分鐘…';
+    api('a.stats', { ev: ev }, 180000).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      toast('統計已更新，尚未報到 ' + r.notArrived + ' 人');
+      if (S.view === 'settings' && S.ev === ev && $('statsAt')) $('statsAt').textContent = '上次更新 ' + r.statsAt;
+    }).catch(fail).then(function () { b.disabled = false; b.textContent = '更新統計'; });
+  }
+  /** 有未儲存的設定時，離開前先問 */
+  function leave(fn) {
+    if (!S.dirty) { fn(); return; }
+    confirmDlg('設定還沒儲存', '離開的話，剛才改的內容會不見。', '不儲存，離開', true).then(function (yes) { if (yes) { S.dirty = false; fn(); } else if ($('evPick')) $('evPick').value = S.ev; });
+  }
+
+  /* ---------- 紀錄（總管理） ---------- */
+  function drawLogs(d) {
+    var f = S.lf || (S.lf = { tab: 'op', q: '', all: false, max: 100 });
+    $('dataBox').innerHTML = '<div class="seg"><button data-tab="op"' + (f.tab === 'op' ? ' class="on"' : '') + '>操作紀錄</button><button data-tab="err"' + (f.tab === 'err' ? ' class="on"' : '') + '>錯誤紀錄（' + d.err.length + '）</button></div>' +
+      '<div class="card"><div class="filters two"><input id="lq" class="t" type="search" aria-label="搜尋" placeholder="搜尋" value="' + esc(f.q) + '">' + (f.tab === 'op' ? '<select id="lall" class="t" aria-label="範圍">' + '<option value="">只看這場活動</option><option value="1"' + (f.all ? ' selected' : '') + '>所有活動與帳號</option></select>' : '') + '</div><div id="lList"></div><p class="hint">' + (f.tab === 'op' ? '顯示最近 500 筆，更早的在主控試算表「操作紀錄」分頁。' : '報到頁自動回報的問題（網路、相機、程式），不含個資。顯示最近 500 筆。') + '</p></div>';
+    var draw = function () {
+      var q = norm(f.q), hit = function (o) { return !q || norm(Object.keys(o).map(function (k) { return o[k]; }).join(' ')).indexOf(q) >= 0; };
+      var list = f.tab === 'op' ? d.op.filter(function (x) { return (f.all || x.ev === d.ev) && hit(x); }) : d.err.filter(hit);
+      var cut = list.slice(0, f.max);
+      $('lList').innerHTML = !list.length ? '<div class="empty">沒有紀錄</div>' : '<div class="scroll"><table class="tb"><thead><tr>' + (f.tab === 'op' ? '<th>時間</th><th>誰</th>' + (f.all ? '<th>活動</th>' : '') + '<th>動作</th><th>內容</th>' : '<th>時間</th><th>操作人</th><th>手機</th><th>類型</th><th>內容</th><th class="hide-sm">版本</th>') + '</tr></thead><tbody>' + cut.map(function (x) {
+        return f.tab === 'op' ? '<tr><td class="tm">' + esc(x.t.slice(5, 16)) + '</td><td class="tm">' + esc(x.who || x.email) + '</td>' + (f.all ? '<td>' + esc(x.ev || '—') + '</td>' : '') + '<td class="nm">' + esc(x.act) + '</td><td class="wrapany">' + esc([x.target === x.ev ? '' : x.target, x.detail].filter(Boolean).join('　')) + '</td></tr>'
+          : '<tr><td class="tm">' + esc(x.t.slice(5, 16)) + '</td><td>' + esc(x.op) + '</td><td>' + esc(x.phone) + '</td><td class="nm">' + esc(x.type) + '</td><td class="wrapany">' + esc(x.msg) + '</td><td class="hide-sm">' + esc(x.v) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + (list.length > f.max ? '<div style="text-align:center;margin-top:12px"><button class="btn" id="lMore">再顯示 100 筆（還有 ' + (list.length - f.max) + ' 筆）</button></div>' : '');
+      if ($('lMore')) $('lMore').onclick = function () { f.max += 100; draw(); };
+    };
+    each('[data-tab]', function (b) { b.onclick = function () { f.tab = b.getAttribute('data-tab'); f.max = 100; drawLogs(d); }; });
+    $('lq').oninput = function () { f.q = $('lq').value; f.max = 100; draw(); };
+    if ($('lall')) $('lall').onchange = function () { f.all = !!$('lall').value; drawLogs(d); };
+    draw();
   }
 
   /* ---------- 下載 Excel（內容由後端產生：不含手機、依權限、留操作紀錄） ---------- */
@@ -1020,7 +1209,7 @@
     var g = me.grants || {};
     var codes = Object.keys(g);
     $('main').innerHTML = '<div class="ph"><h1>我的帳號</h1></div>' +
-      '<div class="card"><h2>基本資料</h2><table class="tb"><tbody><tr><th style="width:120px">姓名</th><td>' + esc(me.name) + '</td></tr><tr><th>帳號</th><td>' + esc(me.email) + '</td></tr><tr><th>角色</th><td>' + esc(me.role) + '</td></tr>' +
+      '<div class="card"><h2>基本資料</h2><table class="tb"><tbody><tr><th style="width:120px">姓名</th><td>' + esc(me.name) + '</td></tr><tr><th>帳號</th><td>' + esc(me.email) + '</td></tr><tr><th>角色</th><td>' + (me.primary ? '主要總管理<div class="sub">權限和其他總管理相同；別人不能降級、停用你的帳號，也不能重設你的密碼。</div>' : esc(me.role)) + '</td></tr>' +
       '<tr><th>活動權限</th><td>' + (me.role === ROLE_ADMIN ? '全部活動' : (codes.length ? codes.map(function (c) { return '<span class="chip" style="padding-right:10px">' + esc(c + '：' + g[c].join('、')) + '</span>'; }).join('') : '無')) + '</td></tr></tbody></table></div>' +
       '<div class="card"><h2>修改密碼</h2><div style="max-width:380px"><label class="f" for="pOld">目前的密碼</label><input id="pOld" class="t" type="password" autocomplete="current-password">' +
       '<label class="f" for="pNew">新密碼（至少 8 個字元）</label><input id="pNew" class="t" type="password" autocomplete="new-password">' +
@@ -1083,9 +1272,10 @@
     document.addEventListener('click', function (e) {
       var t = e.target.closest('button, a');
       if (!t) return;
-      if (t.hasAttribute('data-logout')) { logout('已登出'); return; }
-      if (t.hasAttribute('data-view')) { go(t.getAttribute('data-view')); return; }
+      if (t.hasAttribute('data-logout')) { leave(function () { logout('已登出'); }); return; }
+      if (t.hasAttribute('data-view')) { leave(function () { go(t.getAttribute('data-view')); }); return; }
       if (t.hasAttribute('data-link')) { var ev = eventByCode(t.getAttribute('data-link')); if (ev) copyText(ev.link || '', '報到連結'); return; }
+      if (t.hasAttribute('data-set')) { setEv(t.getAttribute('data-set')); go('settings'); return; }
       if (t.hasAttribute('data-see')) { setEv(t.getAttribute('data-see')); go('status'); return; }
       if (t.hasAttribute('data-apply')) { applySheet(t); return; }
       if (t.hasAttribute('data-toggle')) { toggleEvent(t.getAttribute('data-toggle')); return; }
@@ -1113,6 +1303,7 @@
     $('dlg').addEventListener('click', function (e) { if (e.target === $('dlg')) closeDlg(null); });
   }
 
+  window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
   function init() {
     bind();
     /* 從報到頁點進來的，登入畫面提供「返回報到頁」 */
