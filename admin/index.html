@@ -162,6 +162,9 @@
 
   .choices { display: grid; gap: 8px; margin-top: 12px; } .choice { display: grid; gap: 2px; padding: 12px 16px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; } .choice:hover { border-color: var(--acc); background: var(--soft); }
 
+  .switch { display: inline-flex; align-items: center; gap: 12px; margin-top: 6px; font-weight: 700; cursor: pointer; } .switch input { width: 24px; height: 24px; accent-color: var(--acc); }
+  .mdrow { display: flex; align-items: center; gap: 12px; } .mdrow input { width: 96px; }
+
   /* 對話框 */
   .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(22,34,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .dlg { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--card); border-radius: 18px; padding: 20px 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
@@ -312,7 +315,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.3.1';
+  var VERSION = '2.4.0';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -551,19 +554,19 @@
     box.innerHTML = '<table class="tb evs"><thead><tr><th>代碼</th><th>活動</th><th>狀態</th>' + (adm ? '' : '<th>我的大組</th>') + '<th>操作</th></tr></thead><tbody>' +
       list.map(function (e) {
         var c = esc(e.code);
-        var acts = (e.ok && !e.disabled ? '<button class="btn sm primary" data-see="' + c + '">查看</button>' : '') + (adm && e.ok && !e.disabled ? '<button class="btn sm" data-set="' + c + '">設定</button>' : '') + '<button class="btn sm" data-link="' + c + '">複製報到連結</button>';
+        var acts = (e.ok && !e.disabled ? '<button class="btn sm primary" data-see="' + c + '">查看</button>' : '') + (adm && e.ok && !e.disabled ? '<button class="btn sm" data-set="' + c + '">設定</button>' : '') + (e.link ? '<button class="btn sm" data-link="' + c + '">複製報到台連結</button>' : '') + (e.link2 ? '<button class="btn sm" data-link2="' + c + '">複製線上報到連結</button>' : '');
         if (adm) {
           acts += '<details class="more"><summary class="btn sm">更多</summary><div class="pop"><a target="_blank" rel="noopener" href="https:' + '/' + '/docs.google.com/spreadsheets/d/' + encodeURIComponent(e.sheetId) + '/edit">開啟試算表</a>' +
             '<button data-apply="' + c + '" title="直接在試算表改了名單時使用">讓報到頁換新名單</button><button data-toggle="' + c + '">' + (e.disabled ? '啟用活動' : '停用活動') + '</button><span class="sub">建立：' + esc(String(e.createdAt).slice(0, 16)) + '</span></div></details>';
         }
-        var info = [e.start ? e.start.slice(5) + (e.end && e.end !== e.start ? '–' + e.end.slice(5) : '') : '還沒設日期', e.mode ? e.mode + '模式' : '', '名單 ' + e.people + ' 人'].filter(Boolean);
+        var info = [e.start ? e.start.slice(5) + (e.end && e.end !== e.start ? '–' + e.end.slice(5) : '') : '還沒設日期', e.mode && e.mode !== '不使用' ? '報到台：' + e.mode : '', e.online ? '線上報到' : '', '名單 ' + e.people + ' 人'].filter(Boolean);
         return '<tr data-code="' + c + '"><td class="code">' + c + '</td>' +
           '<td><div class="nm">' + esc(e.name) + '</div>' + (e.ok ? '<div class="sub info">' + info.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '<div class="sub warnt">' + esc(e.error) + '</div>') + '</td>' +
           '<td>' + (e.disabled ? '<span class="pill off">已停用</span>' : statusPill(e.status)) + '</td>' +
           (adm ? '' : '<td>' + e.myGroups.map(function (g) { return '<span class="chip" style="padding-right:10px">' + esc(g) + '</span>'; }).join('') + '</td>') +
           '<td><div class="acts">' + acts + '</div></td></tr>';
       }).join('') + '</tbody></table>' +
-      '<p class="hint">報到連結發給報到台人員使用，' + (adm ? '通行碼在「設定」裡，請另外口頭告知。直接在試算表改了名單的話，打開後台的「義工名單」就會自動更新到報到頁。' : '通行碼請向總管理索取。') + '</p>';
+      '<p class="hint"><b>報到台連結</b>給幹部，要通行碼；<b>線上報到連結</b>給義工，只要輸入姓名。' + (adm ? '通行碼在「設定」裡，請另外口頭告知。直接在試算表改了名單的話，打開後台的「義工名單」就會自動更新到報到頁。' : '通行碼請向總管理索取。') + '</p>';
   }
   function eventByCode(code) { return (S.events || []).filter(function (e) { return e.code === code; })[0]; }
 
@@ -764,7 +767,7 @@
   var COLS = {
     g: ['組別', function (x) { return grp(x); }], n: ['姓名', function (x) { return '<span class="nm">' + esc(x.n) + '</span>' + (x.w ? ' <span class="pill drill">現場新增</span>' : ''); }],
     c: ['學代', function (x) { return '<span class="mono">' + esc(x.c) + '</span>'; }, 1], ph: ['手機', function (x) { return telLink(x.ph); }], cl: ['班級', function (x) { return esc(x.cl); }, 1], rm: ['寢室', function (x) { return esc(x.rm); }, 1],
-    dl: ['報名日期', function (x) { return x.w ? '—' : esc(x.dl); }], t: ['報到', function (x) { return x.t ? '<span class="pill live">已報到</span><div class="sub">' + esc(x.t.slice(5, 16)) + '</div>' : '<span class="pill off">未報到</span>'; }],
+    dl: ['報名日期', function (x) { return x.w ? '—' : esc(x.dl); }], t: ['報到', function (x) { return x.t ? '<span class="pill live">' + (x.on ? '線上報到' : '已報到') + '</span><div class="sub">' + esc(x.t.slice(5, 16)) + '</div>' : '<span class="pill off">未報到</span>'; }],
     t2: ['報到時間', function (x) { return esc((x.t || '').slice(5, 16)); }], warn: ['說明', function (x) { return esc(x.warn); }], act: ['', function (x) { return x.e ? '<button class="btn sm" data-edit="' + esc(x.c) + '" aria-label="修改 ' + esc(x.n) + '">修改</button>' : x.w ? '<button class="btn sm primary" data-walk="' + esc(x.c) + '" aria-label="處理 ' + esc(x.n) + '">處理</button>' : ''; }],
   };
   function peopleTable(list, cols) {
@@ -783,6 +786,8 @@
       if (f.F && (x.F || '（大組幹部）') !== f.F) return false;
       if (f.rday !== '' && x.d.indexOf(Number(f.rday)) < 0) return false;
       if (f.st === 'y' && !x.t) return false;
+      if (f.st === 'o' && !x.on) return false;
+      if (f.st === 'k' && (!x.t || x.on)) return false;
       if (f.st === 'n' && x.t) return false;
       if (f.st === 'w' && !x.w) return false;
       if (!q) return true;
@@ -797,7 +802,7 @@
     $('dataBox').innerHTML = scopeNote(d) + (d.fields ? '<div class="acts" style="margin-bottom:12px"><button class="btn primary" id="pAdd">＋ 新增義工</button><button class="btn" id="pImp">匯入名單</button></div>' : '') + '<div class="card"><div class="filters"><input id="rq" class="t" type="search" placeholder="搜尋姓名、學代或手機" aria-label="搜尋" value="' + esc(f.q) + '">' +
       '<select id="rB" class="t" aria-label="大組">' + opt('', '全部大組', f.B) + bigs.map(function (b) { return opt(b, b, f.B); }).join('') + '</select><select id="rF" class="t" aria-label="功能組"></select>' +
       '<select id="rD" class="t" aria-label="報名日期">' + opt('', '全部日期', f.rday) + d.days.map(function (x, i) { return opt(i, x.col + ' 有報名', f.rday); }).join('') + '</select>' +
-      '<select id="rS" class="t" aria-label="報到狀態">' + opt('', '全部狀態', f.st) + opt('y', '已報到', f.st) + opt('n', '未報到', f.st) + opt('w', '現場新增', f.st) + '</select></div>' +
+      '<select id="rS" class="t" aria-label="報到狀態">' + opt('', '全部狀態', f.st) + opt('y', '已報到', f.st) + opt('o', '　線上報到', f.st) + opt('k', '　報到台報到', f.st) + opt('n', '未報到', f.st) + opt('w', '現場新增', f.st) + '</select></div>' +
       '<div class="ch"><span id="rCount"></span><span class="sp"></span><button class="btn sm" id="expCur">下載目前結果</button><button class="btn sm" id="expAll">下載全部</button></div><div id="rList"></div>' +
       '<p class="hint">下載的 Excel 不含手機。' + (d.fields ? '現場新增的人按「處理」，可以加入名單。' : '這裡只能查看；資料有錯請通知總管理修改。') + '</p></div>';
     if (d.fields) { $('pAdd').onclick = function () { addPerson(d); }; $('pImp').onclick = function () { openImport(d); }; }
@@ -846,10 +851,10 @@
     if (!ms.length) { $('dataBox').innerHTML = '<div class="card"><div class="empty">這場活動沒有設定用餐欄位</div></div>'; return; }
     var sign = function (n) { return n > 0 ? '+' + n : n < 0 ? '<span class="neg">' + n + '</span>' : '<span class="zero">0</span>'; };
     $('dataBox').innerHTML = '<div class="card tight"><div class="ch"><span class="sub">整場活動的份數（不分大組）</span><span class="sp"></span><button class="btn sm" id="expMeal">下載 Excel</button></div>' +
-      '<div class="scroll"><table class="tb num"><thead><tr><th>餐別</th>' + (show ? '<th>現場回報份數</th>' : '') + '<th>預報（已報到者）</th>' + (show ? '<th>差額</th><th>加餐</th><th>不吃</th>' : '') + '<th>報名份數</th><th>尚未報到</th></tr></thead><tbody>' +
+      '<div class="scroll"><table class="tb num"><thead><tr><th>餐別</th>' + (show ? '<th>已報到者的份數</th>' : '') + '<th>預報（已報到者）</th>' + (show ? '<th>差額</th><th>加餐</th><th>不吃</th>' : '') + '<th>報名份數</th><th>尚未報到</th>' + (show ? '<th>全部到齊</th>' : '') + '</tr></thead><tbody>' +
       ms.map(function (m) {
-        return '<tr><td class="nm">' + esc(m.k) + '</td>' + (show ? '<td class="n main">' + m.now + '</td>' : '') + '<td class="n' + (show ? '' : ' main') + '">' + m.arr + '</td>' + (show ? '<td class="n">' + sign(m.now - m.arr) + '</td><td class="n">' + num(m.plus) + '</td><td class="n">' + num(m.minus) + '</td>' : '') + '<td class="n mute">' + m.reg + '</td><td class="n mute">' + (m.reg - m.arr) + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="hint">' + (show ? '現場回報份數＝已報到的人（含現場新增），有回報用最新一筆，沒回報沿用報名資料。' : '') + '預報＝已報到的人在報名時登記的份數。</p></div>';
+        return '<tr><td class="nm">' + esc(m.k) + '</td>' + (show ? '<td class="n main">' + m.now + '</td>' : '') + '<td class="n' + (show ? '' : ' main') + '">' + m.arr + '</td>' + (show ? '<td class="n">' + sign(m.now - m.arr) + '</td><td class="n">' + num(m.plus) + '</td><td class="n">' + num(m.minus) + '</td>' : '') + '<td class="n mute">' + m.reg + '</td><td class="n mute">' + (show ? m.est - m.now : m.reg - m.arr) + '</td>' + (show ? '<td class="n mute">' + m.est + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div><p class="hint">' + (show ? '已報到者的份數＝已報到的人（含現場新增），有改過用最新一筆，沒改過沿用報名資料。尚未報到＝還沒報到的人，已經先在線上改餐的也算進去。全部到齊＝兩者相加。' : '') + '預報＝已報到的人在報名時登記的份數。</p></div>';
     $('expMeal').onclick = function () { exportXlsx(this, d, 'meals', null, '用餐'); };
   }
 
@@ -860,20 +865,20 @@
     delete S.data[S.ev + '|settings']; delete S.data[S.ev + '|logs'];
     if (VIEWS[S.view]) renderData(true); else delete S.data[S.ev + '|data'];
   }
-  function personForm(d, e, lockCode) {
-    var tip = { code: 'TW 加 8 位數字', group: '例如 3.1_庶務大組_報名報到' };
+  function personForm(d, e, lockCode, isNew) {
+    var tip = { code: isNew ? '沒有就留空，系統自動編號' : 'TW 加 8 位數字', group: '例如 3.1_庶務大組_報名報到' };
     return '<div class="g2">' + d.fields.map(function (k) {
-      return '<div' + (k === 'group' ? ' class="wide"' : '') + '><label class="f" for="pf_' + k + '">' + FORM_LABEL[k] + (['code', 'name', 'group'].indexOf(k) >= 0 ? ' <span class="req">必填</span>' : '') + '</label><input id="pf_' + k + '" class="t" maxlength="60" value="' + esc(e[k] || '') + '"' + (tip[k] ? ' placeholder="' + tip[k] + '"' : '') + (k === 'group' ? ' list="pfGroups"' : k === 'phone' ? ' inputmode="tel"' : '') + (k === 'code' && lockCode ? ' disabled' : '') + '>' + (k === 'code' && lockCode ? '<p class="hint">已報到，不能改學代</p>' : '') + '</div>';
+      return '<div' + (k === 'group' ? ' class="wide"' : '') + '><label class="f" for="pf_' + k + '">' + FORM_LABEL[k] + ((isNew ? ['name', 'group'] : ['code', 'name', 'group']).indexOf(k) >= 0 ? ' <span class="req">必填</span>' : '') + '</label><input id="pf_' + k + '" class="t" maxlength="60" value="' + esc(e[k] || '') + '"' + (tip[k] ? ' placeholder="' + tip[k] + '"' : '') + (k === 'group' ? ' list="pfGroups"' : k === 'phone' ? ' inputmode="tel"' : '') + (k === 'code' && lockCode ? ' disabled' : '') + '>' + (k === 'code' && lockCode ? '<p class="hint">已報到，不能改學代</p>' : '') + '</div>';
     }).join('') + '</div><datalist id="pfGroups">' + d.glist.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
       (d.days.length ? '<label class="f">報名日期</label><div class="checks" id="pfDays">' + d.days.map(function (x, i) { return '<label><input type="checkbox" value="' + i + '"' + (e.days.indexOf(i) >= 0 ? ' checked' : '') + (d.dayOk[i] ? '' : ' disabled') + '>' + esc(x.col) + (d.dayOk[i] ? '' : '（名單沒有）') + '</label>'; }).join('') + '</div>' : '') +
       (d.meals.list.length ? '<label class="f">報名用餐</label><div class="checks" id="pfMeals">' + d.meals.list.map(function (m) { return '<label><input type="checkbox" value="' + esc(m.k) + '"' + (e.meals.indexOf(m.k) >= 0 ? ' checked' : '') + '>' + esc(m.k) + '</label>'; }).join('') + '</div>' : '');
   }
-  function readPerson(d) {
+  function readPerson(d, isNew) {
     var v = {};
     d.fields.forEach(function (k) { v[k] = $('pf_' + k).value.trim(); });
     v.days = $('pfDays') ? checkedOf($('pfDays')).map(Number) : [];
     v.meals = $('pfMeals') ? checkedOf($('pfMeals')) : [];
-    if (!/^TW\d{8}$/i.test(v.code.replace(/\s/g, ''))) return { err: '學代格式不對，應該是 TW 加 8 位數字' };
+    if (!/^(TW\d{8}|N\d{5})$/i.test(v.code.replace(/\s/g, '')) && !(isNew && !v.code)) return { err: '學代格式不對，應該是 TW 加 8 位數字' + (isNew ? '；沒有學代請留空' : '') };
     if (!v.name) return { err: '請填姓名' };
     if (!v.group) return { err: '請填組別' };
     return { v: v };
@@ -892,9 +897,9 @@
     };
   }
   function addPerson(d) {
-    dialog('<h3>新增義工</h3><p class="hint">用在錄取後臨時補一兩位。要加很多人請用「匯入名單」。</p>' + personForm(d, { days: [], meals: [] }), {
+    dialog('<h3>新增義工</h3><p class="hint">用在錄取後臨時補一兩位。要加很多人請用「匯入名單」。</p>' + personForm(d, { days: [], meals: [] }, false, true), {
       ok: '新增', wide: true, validate: function () {
-        var r = readPerson(d); if (r.err) return r.err;
+        var r = readPerson(d, true); if (r.err) return r.err;
         return api('a.personAdd', { ev: d.ev, v: r.v }, 60000).then(function (o) { if (!o.ok) return o.error; rosterDone('已新增 ' + r.v.name); return true; });
       } });
   }
@@ -912,8 +917,8 @@
     if (p[0] === 'reset') { confirmDlg('恢復待確認', '「' + w.n + '」' + (w.map ? '不再對應到 ' + w.map + '，報到會改回算現場新增。' : '改回待確認？'), '恢復').then(function (y) { if (y) send({ act: 'reset' }).then(function (o) { if (!o.ok) throw new Error(o.error); rosterDone('已恢復待確認'); }).catch(fail); }); return; }
     if (p[0] === 'add') {
       var ti = todayIdx(d), wd = -1; d.days.forEach(function (x, i) { if (String(w.t).indexOf(x.date) === 0) wd = i; });
-      dialog('<h3>加入名單　<span class="sub">' + esc(w.n + ' ' + w.c) + '</span></h3><p class="hint">填入正式學代，成為名單的一員。原本的報到和用餐回報會跟著算在他身上。</p>' + personForm(d, { name: w.n, phone: w.ph, group: w.g, days: wd >= 0 ? [wd] : ti >= 0 ? [ti] : [], meals: [] }), { ok: '加入名單', wide: true, validate: function () {
-        var r = readPerson(d); if (r.err) return r.err;
+      dialog('<h3>加入名單　<span class="sub">' + esc(w.n + ' ' + w.c) + '</span></h3><p class="hint">填入正式學代（沒有就留空，系統自動編號），成為名單的一員。原本的報到和用餐回報會跟著算在他身上。</p>' + personForm(d, { name: w.n, phone: w.ph, group: w.g, days: wd >= 0 ? [wd] : ti >= 0 ? [ti] : [], meals: [] }, false, true), { ok: '加入名單', wide: true, validate: function () {
+        var r = readPerson(d, true); if (r.err) return r.err;
         return send({ act: 'add', v: r.v }).then(function (o) { if (!o.ok) return o.error; rosterDone('已把 ' + r.v.name + ' 加入名單'); return true; });
       } });
       return;
@@ -945,9 +950,9 @@
   var TPL_FIXED = ['學員代號', '姓名', '手機', '區域', '班級', '組別', '性別', '寢室號碼'], TPL_MUST = ['學員代號', '姓名', '手機', '組別'];
   function isDayHead(h) { return /^\d{1,2}\/\d{1,2}$/.test(h); }
   function tplInfo(h) {
-    if (h === '學員代號') return ['必填', 'TW 加 8 位數字，不能重複。系統用學代認人。', 'TW00012345'];
+    if (h === '學員代號') return ['有才填', 'TW 加 8 位數字，不能重複。沒有學代可以整欄留空，系統會自動編號。', 'TW00012345'];
     if (h === '姓名') return ['必填', '義工姓名。', '王小明'];
-    if (h === '手機') return ['建議填', '開頭的 0 要保留；沒有手機可以留空。', '0912345678'];
+    if (h === '手機') return ['選填', '開頭的 0 要保留；沒有手機可以留空。', '0912345678'];
     if (h === '組別') return ['必填', '格式：編號_大組_功能組。大組幹部可只寫到大組。編號決定排列順序。', '3.1_庶務大組_報名報到'];
     if (h === '寢室號碼') return ['選填', '報到時會顯示給義工。', '501'];
     if (h === '班級') return ['選填', '', '北25宗001'];
@@ -1010,7 +1015,7 @@
   }
 
   /* ---------- 匯入名單 ---------- */
-  var IMP_MODE = { upsert: ['新增與更新', '學代已在名單上就更新，沒有就新增'], add: ['只新增', '已在名單上的人不動'], replace: ['整份取代', '清空原本的名單，標題也換成檔案的'] };
+  var IMP_MODE = { upsert: ['新增與更新', '已在名單上就更新，沒有就新增'], add: ['只新增', '已在名單上的人不動'], replace: ['整份取代', '清空原本的名單，標題也換成檔案的'] };
   function openImport(d) {
     S.live = function () { /* 匯入畫面不被背景更新蓋掉 */ };
     S.imp = null;
@@ -1020,7 +1025,7 @@
       return '<label' + (off ? ' class="off"' : '') + '><input type="radio" name="iMode" value="' + m + '"' + (m === 'upsert' ? ' checked' : '') + (off ? ' disabled' : '') + '><span><b>' + IMP_MODE[m][0] + '</b><br><span class="sub">' + IMP_MODE[m][1] + (off ? '（只有演練狀態可用）' : '') + '</span></span></label>';
     }).join('') + '</div><label class="f" for="iFile">選檔案（.xlsx 或 .csv）</label><input id="iFile" class="t file" type="file" accept=".xlsx,.csv,.txt,.tsv">' +
       '<label class="f" for="iText">或從試算表複製後貼在這裡（要包含標題列）</label><textarea id="iText" class="t" style="height:110px"></textarea>' +
-      '<ul class="hint"><li>要有標題「學員代號」；新增的人還要有「姓名、手機、組別」。</li><li>檔案裡空白的格子不會蓋掉原本的資料。要取消某天的報名，請填 0。</li><li>按「檢查」不會改到名單，確認沒問題才匯入。匯入前會自動備份整份試算表。</li></ul>' +
+      '<ul class="hint"><li>要有標題「姓名」和「組別」（或「大組」）。學代、手機可以沒有；沒有學代時，用姓名和班級認人，新的人由系統自動編號。</li><li>檔案裡空白的格子不會蓋掉原本的資料。要取消某天的報名，請填 0。</li><li>按「檢查」不會改到名單，確認沒問題才匯入。匯入前會自動備份整份試算表。</li></ul>' +
       '<div class="acts"><button class="btn primary" id="iCheck">檢查</button><span id="iName" class="sub" style="align-self:center"></span></div></div><div id="iOut"></div>';
     var clear = function () { S.imp = null; $('iOut').innerHTML = ''; };
     $('iTpl').onclick = function () { tplDlg(d); };
@@ -1045,6 +1050,7 @@
     var n = r.nAdd + r.nUpdate, rep = r.mode === 'replace';
     var box = function (title, list, max, row) { return list.length ? '<details class="card"' + (max <= 20 ? ' open' : '') + '><summary><b>' + title + '</b>　<span class="sub">' + max + ' ' + (title.indexOf('問題') >= 0 ? '列' : '人') + (max > list.length ? '，只列前 ' + list.length : '') + '</span></summary><div class="scroll"><table class="tb"><tbody>' + list.map(row).join('') + '</tbody></table></div></details>' : ''; };
     $('iOut').innerHTML = '<div class="card"><h2>檢查結果</h2><div class="tiles"><div><b>' + r.nAdd + '</b>' + (rep ? '新名單人數' : '新增') + '</div>' + (rep ? '<div><b>' + r.total + '</b>原名單（會清空）</div>' : '<div><b>' + r.nUpdate + '</b>更新</div><div><b>' + (r.same + r.skipped) + '</b>不變</div>') + '<div class="' + (r.nProblem ? 'bad' : '') + '"><b>' + r.nProblem + '</b>有問題，會略過</div></div>' +
+      (r.auto ? '<p class="hint">有 ' + r.auto + ' 人沒有學代，會自動編號（N00001 這樣的號碼）。</p>' : '') +
       (r.ignored.length ? '<p class="hint">名單沒有這些欄位，不會匯入：' + esc(r.ignored.join('、')) + '</p>' : '') +
       (rep && r.log ? '<div class="pwnote"><b>目前還有 ' + r.log + ' 筆演練的報到資料</b><br>名單換掉後會對不起來，建議先到「活動設定」清除演練資料。</div>' : '') +
       (rep ? '<p class="hint">標題會換成檔案的，匯入後請到「活動設定」確認活動日期和用餐欄位。</p>' : '') +
@@ -1077,12 +1083,13 @@
     row.push(cell); rows.push(row);
     return rows;
   }
-  /** 找出有「學員代號」標題的工作表和標題列 */
+  /** 找出標題列：有「學員代號」，或同時有「姓名」和「組別／大組」 */
   function pickTable(sheets) {
     for (var s = 0; s < sheets.length; s++) for (var r = 0; r < Math.min(20, sheets[s].length); r++) {
-      if (sheets[s][r].some(function (c) { return /^(學員代號|學代|學號)$/.test(String(c).replace(/\s/g, '')); })) return { head: sheets[s][r].map(String), rows: sheets[s].slice(r + 1), offset: r };
+      var hs = sheets[s][r].map(function (c) { return String(c).replace(/\s/g, ''); }), hit = function (re) { return hs.some(function (c) { return re.test(c); }); };
+      if (hit(/^(學員代號|學代|學號)$/) || (hit(/^姓名$/) && hit(/^(組別|大組)$/))) return { head: sheets[s][r].map(String), rows: sheets[s].slice(r + 1), offset: r };
     }
-    throw new Error('檔案裡找不到標題「學員代號」');
+    throw new Error('檔案裡找不到標題列，至少要有「姓名」和「組別」');
   }
   function readFileTable(f) {
     if (/\.xls$/i.test(f.name)) return Promise.reject(new Error('這是舊版 Excel 格式（.xls），請另存成 .xlsx 再匯入'));
@@ -1151,7 +1158,7 @@
   }
 
   /* ---------- 活動設定（總管理） ---------- */
-  var MODE_NOTE = { 快速: '掃到就報到，不顯示回饋訊息', 完整: '先確認人員卡片再報到，顯示回饋訊息', 自行: '義工用自己的手機報到，並回報用餐' };
+  var MODE_NOTE = { 完整: '先確認人員卡片再報到，顯示訊息', 快速: '掃到就報到，不顯示訊息', 不使用: '沒有報到台，只用線上報到' };
   function isMealHead(h) { return /[早午晚]餐|餐$|點心|藥石|早齋|午齋/.test(h); }
   function drawSettings(d) {
     var v = d.v, box = $('dataBox');
@@ -1174,16 +1181,20 @@
       (issues.length ? '<div class="card warnbox"><h2>需要留意（' + issues.length + '）</h2><ul>' + issues.join('') + '</ul></div>' : '') +
       '<form id="setForm" autocomplete="off"><div class="card"><h2>基本設定</h2><div class="g2">' +
       '<div><label class="f" for="sName">活動名稱</label><input id="sName" class="t" maxlength="60" value="' + esc(v.name) + '"></div>' +
-      '<div><label class="f" for="sPass">報到通行碼</label><input id="sPass" class="t mono" maxlength="20" value="' + esc(v.pass) + '"><p class="hint">4～20 個英文字母或數字，報到台人員共用。改了之後，手機要用新的重新登入。</p></div></div>' +
-      '<label class="f">報到模式</label><div class="modes">' + Object.keys(MODE_NOTE).map(function (m) { return '<label><input type="radio" name="sMode" value="' + m + '"' + (v.mode === m ? ' checked' : '') + '><span><b>' + m + '</b><br><span class="sub">' + MODE_NOTE[m] + '</span></span></label>'; }).join('') + '</div>' +
-      '<label class="f" for="sTpl">報到成功的訊息</label><textarea id="sTpl" class="t" maxlength="500">' + esc(v.template) + '</textarea><div class="vars"><span class="hint">點一下插入：</span>' + ['姓名', '組別'].concat(d.heads.filter(function (h) { return ['班級', '寢室號碼', '區域'].indexOf(h) >= 0; }), d.sysVars).map(function (h) { return '<button type="button" class="btn sm" data-var="' + esc(h) + '">' + esc(h) + '</button>'; }).join('') + '</div>' +
-      '<div class="g2"><div><label class="f" for="sLf">報到頁多顯示的名單欄位</label><select id="sLf" class="t">' + opt('', '（不顯示）', v.listField) + (v.listField && d.heads.indexOf(v.listField) < 0 ? opt(v.listField, v.listField + '（名單沒有這一欄）', v.listField) : '') + d.heads.filter(function (h) { return ['學員代號', '姓名', '手機', '組別'].indexOf(h) < 0; }).map(function (h) { return opt(h, h, v.listField); }).join('') + '</select></div>' +
-      '<div><label class="f" for="sLl">畫面上的稱呼</label><input id="sLl" class="t" maxlength="20" placeholder="例如：寢室" value="' + esc(v.listLabel) + '"></div></div></div>' +
+      '<div><label class="f" for="sLf">報到頁多顯示的名單欄位</label><select id="sLf" class="t">' + opt('', '（不顯示）', v.listField) + (v.listField && d.heads.indexOf(v.listField) < 0 ? opt(v.listField, v.listField + '（名單沒有這一欄）', v.listField) : '') + d.heads.filter(function (h) { return ['學員代號', '姓名', '手機', '組別'].indexOf(h) < 0; }).map(function (h) { return opt(h, h, v.listField); }).join('') + '</select><p class="hint">只顯示在報到台的手機和後台。</p></div></div></div>' +
+      '<div class="card" id="deskCard"><h2>現場報到台</h2><p class="hint" style="margin-top:0">幹部在現場幫義工報到，要輸入通行碼。</p><div class="modes">' + Object.keys(MODE_NOTE).map(function (m) { return '<label><input type="radio" name="sMode" value="' + m + '"' + (v.mode === m ? ' checked' : '') + '><span><b>' + m + '</b><br><span class="sub">' + MODE_NOTE[m] + '</span></span></label>'; }).join('') + '</div>' +
+      '<div id="deskMore"><div class="g2"><div><label class="f" for="sPass">報到通行碼</label><input id="sPass" class="t mono" maxlength="20" value="' + esc(v.pass) + '"><p class="hint">4～20 個英文字母或數字，報到台人員共用。改了之後，手機要用新的重新登入。</p></div>' +
+      '<div><label class="f" for="sLl">名單欄位在畫面上的稱呼</label><input id="sLl" class="t" maxlength="20" placeholder="例如：寢室" value="' + esc(v.listLabel) + '"></div></div>' +
+      '<label class="f" for="sTpl">報到台的成功訊息</label><textarea id="sTpl" class="t" maxlength="500">' + esc(v.template) + '</textarea><div class="vars"><span class="hint">點一下插入：</span>' + ['姓名', '組別'].concat(d.heads.filter(function (h) { return ['班級', '寢室號碼', '區域'].indexOf(h) >= 0; }), d.sysVars).map(function (h) { return '<button type="button" class="btn sm" data-var="' + esc(h) + '">' + esc(h) + '</button>'; }).join('') + '</div>' +
+      '</div></div>' +
+      '<div class="card" id="onCard"><h2>線上報到</h2><p class="hint" style="margin-top:0">義工用自己的手機，輸入姓名就能報到和報餐。和報到台可以同時使用。</p><label class="switch"><input type="checkbox" id="sOn"' + (v.online ? ' checked' : '') + '><span>開啟線上報到</span></label><div id="onMore">' +
+      '<label class="f" for="sOm">線上報到的成功訊息</label><textarea id="sOm" class="t" style="height:84px" maxlength="500">' + esc(v.onlineMsg) + '</textarea><p class="hint">任何人輸入姓名都看得到，請不要放寢室或手機。可以用 {{姓名}}、{{組別}}。</p>' +
+      '<div class="g2"><div><label class="f" for="sOf">開放報到起</label><input id="sOf" class="t" type="datetime-local" value="' + dt(v.openFrom) + '"></div><div><label class="f" for="sOt">開放報到迄</label><input id="sOt" class="t" type="datetime-local" value="' + dt(v.openTo) + '"></div></div><p class="hint">空白＝活動第一天 00:00 到最後一天 23:59。演練時不受這個時間限制。</p>' +
+      '<label class="f" for="sMd">活動幾天前開始可以改餐</label><div class="mdrow"><input id="sMd" class="t" type="number" inputmode="numeric" min="0" max="60" value="' + esc(v.mealDays) + '"><span>天前。不用先報到就能改。</span></div>' +
+      (mealNames.length ? '<label class="f">用餐回報截止</label><div class="cuts">' + mealNames.map(function (n) { var c = (v.cutoffs[n] || '').split(' '); return '<div data-cut="' + esc(n) + '"><b>' + esc(n) + '</b><select class="t" aria-label="' + esc(n) + '截止日">' + ['前一天', '當天'].map(function (x) { return opt(x, x, c[0] || '當天'); }).join('') + '</select><input class="t" type="time" aria-label="' + esc(n) + '截止時間" value="' + esc(c[1] || '') + '"></div>'; }).join('') + '</div><p class="hint">過了截止仍可修改，會標註「逾時」。時間空白＝不設截止。</p>' : '') + '</div></div>' +
       '<div class="card"><h2>活動日期與用餐' + (d.locked ? '　<span class="pill off">已鎖住</span>' : '') + '</h2>' + (d.locked ? '<p class="hint" style="margin-top:0">「' + esc(d.statusSet) + '」狀態不能改，避免報到率和用餐份數對不上。真的要改，請先切回演練。</p>' : '') +
       '<label class="f">活動日期與名單的出席欄位</label><div id="dayRows"></div>' + (d.locked ? '' : '<button type="button" class="btn sm" id="addDay">＋ 加一天</button>') +
       '<label class="f">用餐欄位</label><div class="checks" id="mealBox">' + (mealHeads.length ? mealHeads.map(function (m) { return '<label' + (d.heads.indexOf(m) < 0 ? ' class="bad" title="名單沒有這一欄"' : '') + '><input type="checkbox" value="' + esc(m) + '"' + (v.meals.indexOf(m) >= 0 ? ' checked' : '') + (d.locked ? ' disabled' : '') + '>' + esc(m) + (d.heads.indexOf(m) < 0 ? '（名單沒有）' : '') + '</label>'; }).join('') : '<span class="hint">名單裡沒有用餐欄位。標題寫成「12/5 午餐」這樣，這裡就會出現。</span>') + '</div></div>' +
-      '<div class="card" id="selfCard"><h2>自行模式</h2><p class="hint" style="margin-top:0">只有報到模式選「自行」才會用到。</p><div class="g2"><div><label class="f" for="sOf">開放報到起</label><input id="sOf" class="t" type="datetime-local" value="' + dt(v.openFrom) + '"></div><div><label class="f" for="sOt">開放報到迄</label><input id="sOt" class="t" type="datetime-local" value="' + dt(v.openTo) + '"></div></div><p class="hint">空白＝不限。演練時不受這個時間限制。</p>' +
-      (mealNames.length ? '<label class="f">用餐回報截止</label><div class="cuts">' + mealNames.map(function (n) { var c = (v.cutoffs[n] || '').split(' '); return '<div data-cut="' + esc(n) + '"><b>' + esc(n) + '</b><select class="t" aria-label="' + esc(n) + '截止日">' + ['前一天', '當天'].map(function (x) { return opt(x, x, c[0] || '當天'); }).join('') + '</select><input class="t" type="time" aria-label="' + esc(n) + '截止時間" value="' + esc(c[1] || '') + '"></div>'; }).join('') + '</div><p class="hint">過了截止仍可回報，會標註「逾時」。時間空白＝不設截止。</p>' : '') + '</div>' +
       '<div class="savebar"><span id="saveMsg" class="sub">沒有未儲存的變更</span><span class="sp"></span><button type="button" class="btn" id="setUndo" disabled>還原</button><button type="submit" class="btn primary" id="setSave" disabled>儲存設定</button></div></form>' +
       '<div class="card"><h2>統計分頁</h2><p class="hint" style="margin-top:0">後台的報到狀況隨時是最新數字。試算表的「統計」「差異清單」分頁要按這裡才會更新。</p><div class="acts" style="align-items:center"><button class="btn" id="runStats">更新統計</button><a class="btn abtn" target="_blank" rel="noopener" href="https:' + '/' + '/docs.google.com/spreadsheets/d/' + encodeURIComponent(d.sheetId) + '/edit">開啟試算表</a><span class="sub" id="statsAt">' + (d.statsAt ? '上次更新 ' + esc(d.statsAt) : '還沒更新過') + '</span></div></div>';
     var drawDays = function () {
@@ -1202,7 +1213,7 @@
       var guess = nx ? Number(nx.slice(5, 7)) + '/' + Number(nx.slice(8)) : '';
       S.set.days.push({ date: nx, col: d.heads.indexOf(guess) >= 0 ? guess : '' }); drawDays(); setDirty(true);
     };
-    var selfOn = function () { $('selfCard').hidden = $('setForm').querySelector('[name=sMode]:checked').value !== '自行'; };
+    var selfOn = function () { $('deskMore').hidden = $('setForm').querySelector('[name=sMode]:checked').value === '不使用'; $('onMore').hidden = !$('sOn').checked; };
     selfOn();
     each('[data-var]', function (b) { b.onclick = function () { var t = $('sTpl'), a = t.selectionStart, s = '{{' + b.getAttribute('data-var') + '}}'; t.value = t.value.slice(0, a) + s + t.value.slice(t.selectionEnd); t.focus(); t.selectionStart = t.selectionEnd = a + s.length; setDirty(true); }; });
     ['input', 'change'].forEach(function (e) { $('setForm').addEventListener(e, function () { setDirty(true); selfOn(); }); });
@@ -1227,7 +1238,7 @@
     each('[data-cut]', function (el) { var t = el.querySelector('input').value; cut[el.getAttribute('data-cut')] = t ? el.querySelector('select').value + ' ' + t : ''; });
     var dt = function (id) { return $(id).value ? $(id).value.replace('T', ' ').replace(/-/g, '/').slice(0, 16) : ''; };
     var v = {
-      name: $('sName').value, pass: $('sPass').value, mode: $('setForm').querySelector('[name=sMode]:checked').value, template: $('sTpl').value, listField: $('sLf').value, listLabel: $('sLl').value,
+      name: $('sName').value, pass: $('sPass').value, mode: $('setForm').querySelector('[name=sMode]:checked').value, online: $('sOn').checked, onlineMsg: $('sOm').value, mealDays: $('sMd').value, template: $('sTpl').value, listField: $('sLf').value, listLabel: $('sLl').value,
       openFrom: dt('sOf'), openTo: dt('sOt'), cutoffs: cut, days: d.locked ? d.v.days : S.set.days,
       meals: d.locked ? d.v.meals : Array.prototype.map.call($('mealBox').querySelectorAll('input:checked'), function (i) { return i.value; }),
     };
@@ -1243,7 +1254,7 @@
     forget(r.ev);
     S.data[r.ev + '|settings'] = { at: Date.now(), d: r, sec: 0 };
     var e = eventByCode(r.ev);
-    if (e) { e.name = r.v.name; e.status = r.status; e.mode = r.v.mode; e.start = r.v.days.length ? r.v.days[0].date : ''; e.end = r.v.days.length ? r.v.days[r.v.days.length - 1].date : ''; }
+    if (e) { e.name = r.v.name; e.status = r.status; e.mode = r.v.mode; e.online = r.v.online; e.start = r.v.days.length ? r.v.days[0].date : ''; e.end = r.v.days.length ? r.v.days[r.v.days.length - 1].date : ''; }
     $('evSt').innerHTML = statusPill(r.status);
     var o = $('evPick').options[$('evPick').selectedIndex]; if (o) o.textContent = r.v.name + '（' + r.ev + '）';
     drawSettings(r);
@@ -1645,7 +1656,8 @@
       if (!t) return;
       if (t.hasAttribute('data-logout')) { leave(function () { logout('已登出'); }); return; }
       if (t.hasAttribute('data-view')) { leave(function () { go(t.getAttribute('data-view')); }); return; }
-      if (t.hasAttribute('data-link')) { var ev = eventByCode(t.getAttribute('data-link')); if (ev) copyText(ev.link || '', '報到連結'); return; }
+      if (t.hasAttribute('data-link')) { var ev = eventByCode(t.getAttribute('data-link')); if (ev) copyText(ev.link || '', '報到台連結'); return; }
+      if (t.hasAttribute('data-link2')) { var ev2 = eventByCode(t.getAttribute('data-link2')); if (ev2) copyText(ev2.link2 || '', '線上報到連結'); return; }
       if (t.hasAttribute('data-set')) { setEv(t.getAttribute('data-set')); go('settings'); return; }
       if (t.hasAttribute('data-see')) { setEv(t.getAttribute('data-see')); go('status'); return; }
       if (t.hasAttribute('data-apply')) { applySheet(t); return; }

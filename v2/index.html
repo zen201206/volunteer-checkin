@@ -438,7 +438,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.0.3';
+  var VERSION = '2.0.5';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -704,6 +704,8 @@
     return true;
   }
 
+  /** 誰報到的：線上報到的顯示「已線上報到 07:12」 */
+  function byWho(a) { return a.op === '線上報到' ? '已線上報到　' + a.tm.slice(5, 16) : a.tm.slice(5, 16) + ' 由 ' + a.op + ' 報到'; }
   function outItem(code) {
     for (var i = 0; i < S.outbox.length; i++) if (S.outbox[i].code === code) return S.outbox[i];
     return null;
@@ -753,6 +755,11 @@
     return req.then(function (d) {
       if (!d.ok) {
         if (commonFail(d)) return;
+        /* 很多手機同時報到、排不到隊：自動再送，最多 3 次；編號相同，不會重複報到 */
+        if (d.code === 'BUSY' && (q.busy = (q.busy || 0) + 1) <= 3) {
+          return new Promise(function (go) { setTimeout(go, 800 + Math.random() * 2200); }).then(function () { return hasOut(q.uid) ? sendItem(q) : null; });
+        }
+        q.busy = 0;
         if (d.code === 'BUSY' || d.code === 'ERROR') { markFail(q, d.error || '系統忙碌'); return; }
         /* 資料問題（例如現場新增重複）：不再重送 */
         dropOut(q.uid);
@@ -769,9 +776,9 @@
         updateRecent(q.uid, { st: 'ok' });
       } else if (r.status === 'already') {
         S.checkins[r.c] = { tm: r.tm, op: r.op };
-        updateRecent(q.uid, { st: 'already', msg: '已於 ' + r.tm.slice(5, 16) + ' 由 ' + r.op + ' 報到' });
+        updateRecent(q.uid, { st: 'already', msg: byWho(r) });
         sound('already');
-        if (q.uid !== S.resultUid) toast((r.n || r.c) + ' 先前已由 ' + r.op + ' 報到（' + r.tm.slice(5, 16) + '），這筆不重複計算', 'warn', 6000);
+        if (q.uid !== S.resultUid) toast((r.n || r.c) + '：' + byWho(r) + '，這筆不重複計算', 'warn', 6000);
       } else if (r.status === 'revoked') {
         updateRecent(q.uid, { st: 'undone' });
       } else {
@@ -1085,7 +1092,7 @@
       '<dt>報名天數</dt><dd>' + esc(p.w ? '（現場新增）' : daysLabel(p.d)) + '</dd>' +
       (p.x ? '<dt>' + esc((S.config && S.config.listLabel) || '備註') + '</dt><dd>' + esc(p.x) + '</dd>' : '') +
       (p.p3 ? '<dt>手機末碼</dt><dd>' + esc(p.p3) + '</dd>' : '') + '</dl>';
-    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(a.tm) + ' 由 ' + esc(a.op) + (a.fail ? '（這支手機，尚未送出）' : a.pending ? '（這支手機，送出中）' : '') + '</div>';
+    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(byWho(a)) + (a.fail ? '（這支手機，尚未送出）' : a.pending ? '（這支手機，送出中）' : '') + '</div>';
     $('cardBody').innerHTML = html;
     var b = $('btnDoCheckin');
     b.dataset.act = '';
