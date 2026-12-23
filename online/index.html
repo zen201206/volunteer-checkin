@@ -52,7 +52,12 @@
   h2 { font-size: 40px; }
   h2.q { font-size: 29px; line-height: 1.35; }
   /* 主視覺：有設定圖片才出現，沒有就維持深青色 */
-  #visual { height: min(64vw, 340px); background: var(--acc) center / cover no-repeat; }
+  #visual { height: min(64vw, 340px); background: var(--acc) center 30% / cover no-repeat; }
+  /* 手機：圖的高度依「瀏覽器實際露出的高度」調整，讓「下一步」和說明不用滑就看得到 */
+  @media (max-width: 899px) {
+    #visual { height: clamp(92px, calc(100vh - 462px), min(64vw, 340px)); height: clamp(92px, calc(100svh - 462px), min(64vw, 340px)); }
+    .hasvis:not(.small) header { padding-top: 12px; padding-bottom: 14px; } .hasvis:not(.small) main { padding-top: 16px; } .hasvis:not(.small) .drill { margin-bottom: 14px; }
+  }
   .hasvis header { padding-top: 18px; padding-bottom: 20px; }
   /* 第二步以後：活動名稱縮小，把畫面留給內容 */
   .small #visual, .small header p { display: none; }
@@ -135,7 +140,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.2.1';
+  var VERSION = '1.2.2';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
