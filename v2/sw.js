@@ -5,9 +5,10 @@
  * - 後端（Google Apps Script）一律走網路，不快取。
  * 改了這個檔案或 index.html 之後，把 VERSION 改一下，手機會自動換新。
  */
-const VERSION = 'vc2-2.1.0';
+const VERSION = 'vc2-2.2.0';
 const PAGE = ['./', './index.html', './config.js'];
 const LIBS = [
+  './select.js',
   'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js',
   'https://fastly.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/reader/zxing_reader.wasm',
 ];
@@ -46,15 +47,15 @@ self.addEventListener('fetch', (event) => {
 
   // 報到頁面本身：網路優先
   // config.js（後端網址）也走網路優先，改了網址手機馬上拿到新的
-  if (url.origin === self.location.origin && /\/config\.js$/.test(url.pathname)) {
+  if (url.origin === self.location.origin && /\/(config|select)\.js$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(VERSION);
       try {
         const res = await Promise.race([fetch(req), timeout(4000)]);
-        if (res && res.ok) cache.put('./config.js', res.clone());
+        if (res && res.ok) cache.put(url.pathname, res.clone());
         return res;
       } catch (e) {
-        return (await cache.match('./config.js')) || Response.error();
+        return (await cache.match(url.pathname)) || Response.error();
       }
     })());
     return;

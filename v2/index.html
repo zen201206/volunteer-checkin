@@ -108,6 +108,7 @@
   .scanbtn:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
   .scanbtn svg { width: 36px; height: 36px; }
   .findrow .lab { display: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .searchbox { position: relative; margin-top: 14px; }
   .searchbox::before { content: ""; position: absolute; left: 16px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); pointer-events: none;
     background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2345534e' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E"); }
@@ -435,8 +436,7 @@
     <input id="wName" class="t" maxlength="30" autocomplete="off">
     <label class="f" for="wPhone">手機（必填）</label>
     <input id="wPhone" class="t" type="tel" inputmode="tel" maxlength="20" autocomplete="off">
-    <label class="f" for="wGroup">組別（必填）</label>
-    <select id="wGroup" class="t"></select>
+    <div class="two"><div><label class="f" for="wBig">大組（必填）</label><select id="wBig" class="t"></select></div><div><label class="f" for="wGroup">功能組（必填）</label><select id="wGroup" class="t"></select></div></div>
     <label class="f" for="wCode">學員代號（有才填）</label>
     <input id="wCode" class="t" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="TW 加 8 位數字，沒有就留空">
     <div id="walkinMsg" class="msg err" hidden></div>
@@ -530,13 +530,14 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="config.js"></script>
+<script src="select.js"></script>
 <script>
 'use strict';
 /* 義工報到系統　前端（放在 GitHub Pages）
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.1.0';
+  var VERSION = '2.2.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -1403,6 +1404,28 @@
   }
 
   /* ---------- 現場新增 ---------- */
+  /** 名單上用過的組別 → [{ B, fns: [{ F, g }] }]；同一組有不同寫法時只留一個（優先用有編號、比較多人用的） */
+  function groupTree(list) {
+    var by = {}, out = [];
+    var no = function (g) { var m = String(g).match(/^(\d+(\.\d+)?)/); return m ? Number(m[1]) : 9999; };
+    list.forEach(function (x) {
+      if (!x.g || !x.B) return;
+      var b = by[x.B]; if (!b) { b = by[x.B] = { B: x.B, o: 9999, by: {}, fns: [] }; out.push(b); }
+      var f = b.by[x.F]; if (!f) { f = b.by[x.F] = { F: x.F, o: 9999, n: {} }; b.fns.push(f); }
+      f.n[x.g] = (f.n[x.g] || 0) + 1; f.o = Math.min(f.o, no(x.g)); b.o = Math.min(b.o, f.o);
+    });
+    var sort = function (k) { return function (a, b) { return a.o - b.o || String(a[k]).localeCompare(String(b[k]), 'zh-Hant'); }; };
+    out.sort(sort('B')).forEach(function (b) {
+      b.fns.sort(sort('F')).forEach(function (f) { f.g = Object.keys(f.n).sort(function (p, q) { return (no(p) === 9999) - (no(q) === 9999) || f.n[q] - f.n[p]; })[0]; });
+    });
+    return out;
+  }
+  /** 選了大組，才列出它的功能組；只有一個就直接選好 */
+  function walkinFns() {
+    var v = $('wBig').value, b = (S.tree || []).filter(function (x) { return x.B === v; })[0], fs = b ? b.fns : [];
+    $('wGroup').innerHTML = (fs.length === 1 ? '' : '<option value="">' + (v ? '請選擇' : '先選大組') + '</option>') + fs.map(function (f) { return '<option value="' + esc(f.g) + '">' + esc(f.F || '大組幹部') + '</option>'; }).join('');
+    $('wGroup').disabled = !v;
+  }
   function openWalkin(code) {
     hide('cardOverlay'); hide('resultOverlay'); S.current = null; S.resultUid = '';
     cancelAuto();
@@ -1411,7 +1434,9 @@
     $('wName').value = (!code && q && !/^[\dA-Za-z-]+$/.test(q)) ? q : '';
     $('wPhone').value = '';
     $('wCode').value = code || '';
-    $('wGroup').innerHTML = '<option value="">請選擇組別</option>' + S.groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    S.tree = groupTree(S.people.filter(function (p) { return !p.w; }));
+    $('wBig').innerHTML = '<option value="">請選擇</option>' + S.tree.map(function (b) { return '<option>' + esc(b.B) + '</option>'; }).join('');
+    walkinFns();
     $('walkinMsg').hidden = true;
     $('btnWalkinSubmit').disabled = false; $('btnWalkinSubmit').textContent = '新增並報到';
     openModal('walkinOverlay');
@@ -1425,7 +1450,7 @@
     var name = $('wName').value.trim(), phone = digits($('wPhone').value), group = $('wGroup').value, code = normCode($('wCode').value);
     if (!name) return walkinErr('請填姓名');
     if (phone.length < 8) return walkinErr('請填正確的手機號碼');
-    if (!group) return walkinErr('請選擇組別');
+    if (!group) return walkinErr($('wBig').value ? '請選擇功能組' : '請選擇大組');
     if (code && !CODE_RE.test(code)) return walkinErr('學員代號格式應為 TW 加 8 位數字，沒有就留空');
     var uid = uuid(), ts = Date.now();
     var data = { name: name, phone: phone, group: group, code: code };
@@ -2071,6 +2096,7 @@
     });
     $('resultState').addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) retryAll(); });
     $('btnWalkinSubmit').addEventListener('click', submitWalkin);
+    $('wBig').addEventListener('change', walkinFns);
     $('mealBody').addEventListener('click', function (e) {
       var b = e.target.closest('[data-mk]');
       if (!b || !S.meal) return;
