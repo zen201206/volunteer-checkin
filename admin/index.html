@@ -160,6 +160,8 @@
   .tiles { display: flex; flex-wrap: wrap; gap: 10px; } .tiles > div { min-width: 120px; padding: 10px 14px; background: var(--soft); border-radius: 12px; font-size: 14px; } .tiles b { display: block; font-size: 26px; line-height: 1.2; } .tiles .bad { background: var(--bad-bg); color: var(--bad); }
   details.card > summary { cursor: pointer; } details.card[open] > summary { margin-bottom: 10px; }
 
+  .choices { display: grid; gap: 8px; margin-top: 12px; } .choice { display: grid; gap: 2px; padding: 12px 16px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; } .choice:hover { border-color: var(--acc); background: var(--soft); }
+
   /* 對話框 */
   .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(22,34,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .dlg { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--card); border-radius: 18px; padding: 20px 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
@@ -310,7 +312,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.3.0';
+  var VERSION = '2.3.1';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -763,7 +765,7 @@
     g: ['組別', function (x) { return grp(x); }], n: ['姓名', function (x) { return '<span class="nm">' + esc(x.n) + '</span>' + (x.w ? ' <span class="pill drill">現場新增</span>' : ''); }],
     c: ['學代', function (x) { return '<span class="mono">' + esc(x.c) + '</span>'; }, 1], ph: ['手機', function (x) { return telLink(x.ph); }], cl: ['班級', function (x) { return esc(x.cl); }, 1], rm: ['寢室', function (x) { return esc(x.rm); }, 1],
     dl: ['報名日期', function (x) { return x.w ? '—' : esc(x.dl); }], t: ['報到', function (x) { return x.t ? '<span class="pill live">已報到</span><div class="sub">' + esc(x.t.slice(5, 16)) + '</div>' : '<span class="pill off">未報到</span>'; }],
-    t2: ['報到時間', function (x) { return esc((x.t || '').slice(5, 16)); }], warn: ['說明', function (x) { return esc(x.warn); }], act: ['', function (x) { return x.e ? '<button class="btn sm" data-edit="' + esc(x.c) + '" aria-label="修改 ' + esc(x.n) + '">修改</button>' : ''; }],
+    t2: ['報到時間', function (x) { return esc((x.t || '').slice(5, 16)); }], warn: ['說明', function (x) { return esc(x.warn); }], act: ['', function (x) { return x.e ? '<button class="btn sm" data-edit="' + esc(x.c) + '" aria-label="修改 ' + esc(x.n) + '">修改</button>' : x.w ? '<button class="btn sm primary" data-walk="' + esc(x.c) + '" aria-label="處理 ' + esc(x.n) + '">處理</button>' : ''; }],
   };
   function peopleTable(list, cols) {
     return '<div class="scroll"><table class="tb"><thead><tr>' + cols.map(function (k) { return '<th' + (COLS[k][2] ? ' class="hide-sm"' : '') + '>' + COLS[k][0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -797,7 +799,7 @@
       '<select id="rD" class="t" aria-label="報名日期">' + opt('', '全部日期', f.rday) + d.days.map(function (x, i) { return opt(i, x.col + ' 有報名', f.rday); }).join('') + '</select>' +
       '<select id="rS" class="t" aria-label="報到狀態">' + opt('', '全部狀態', f.st) + opt('y', '已報到', f.st) + opt('n', '未報到', f.st) + opt('w', '現場新增', f.st) + '</select></div>' +
       '<div class="ch"><span id="rCount"></span><span class="sp"></span><button class="btn sm" id="expCur">下載目前結果</button><button class="btn sm" id="expAll">下載全部</button></div><div id="rList"></div>' +
-      '<p class="hint">下載的 Excel 不含手機。' + (d.fields ? '現場新增的人請到「差異清單」處理。' : '這裡只能查看；資料有錯請通知總管理修改。') + '</p></div>';
+      '<p class="hint">下載的 Excel 不含手機。' + (d.fields ? '現場新增的人按「處理」，可以加入名單。' : '這裡只能查看；資料有錯請通知總管理修改。') + '</p></div>';
     if (d.fields) { $('pAdd').onclick = function () { addPerson(d); }; $('pImp').onclick = function () { openImport(d); }; }
     var fnOpts = function () {
       var fs = f.B ? uniq(d.people.filter(function (x) { return x.B === f.B; }).map(function (x) { return x.F || '（大組幹部）'; })) : [];
@@ -813,6 +815,7 @@
       $('rList').innerHTML = list.length ? peopleTable(list.slice(0, f.max), ['g', 'n', 'c', 'ph', 'cl', 'rm', 'dl', 't'].concat(d.fields ? ['act'] : [])) + moreBtn(list.length) : '<div class="empty">沒有符合的人</div>';
       $('expCur').disabled = !list.length;
       bindMore(draw);
+      each('[data-walk]', function (b) { b.onclick = function () { walkMenu(d, b.getAttribute('data-walk')); }; });
       each('[data-edit]', function (b) { b.onclick = function () { var x = d.people.filter(function (y) { return y.c === b.getAttribute('data-edit'); })[0]; if (x) editPerson(d, x); }; });
     };
     var on = function (id, k) { $(id).addEventListener(id === 'rq' ? 'input' : 'change', function () { f[k] = $(id).value; f.max = PAGE_ROWS; if (k === 'B') fnOpts(); draw(); }); };
@@ -927,13 +930,92 @@
     $('mq').value = w.n; $('mq').oninput = draw; draw();
   }
 
+  /* 義工名單頁的現場新增：直接在這裡處理 */
+  function walkMenu(d, c) {
+    var w = d.walk.filter(function (y) { return y.c === c; })[0];
+    if (!w) { toast('找不到這筆現場新增，請重新整理', true); return; }
+    var it = function (a, t, n) { return '<button class="choice" data-wk="' + a + '|' + esc(c) + '"><b>' + t + '</b><span class="sub">' + n + '</span></button>'; };
+    dialog('<h3>處理現場新增　<span class="sub">' + esc(w.n + ' ' + w.c) + '</span></h3><p class="hint">' + (w.status === '已確認' ? '目前：已確認' : '目前：待確認') + '</p><div class="choices">' +
+      it('add', '加入名單', '他不在名單上：補上學代，成為名單的一員') + it('map', '對應到名單上的人', '他本來就在名單裡：報到算在那個人身上') +
+      (w.status === '已確認' ? it('reset', '恢復待確認', '取消之前的確認') : it('ok', '確認', '資料沒問題，維持現場新增，不加入名單')) + '</div>', { ok: '關閉', noCancel: true });
+    Array.prototype.forEach.call($('dlgBox').querySelectorAll('[data-wk]'), function (b) { b.onclick = function () { walkAct(d, b.getAttribute('data-wk')); }; });
+  }
+
+  /* ---------- 匯入範本（.xlsx，含註解、0／1 選單、填寫說明） ---------- */
+  var TPL_FIXED = ['學員代號', '姓名', '手機', '區域', '班級', '組別', '性別', '寢室號碼'], TPL_MUST = ['學員代號', '姓名', '手機', '組別'];
+  function isDayHead(h) { return /^\d{1,2}\/\d{1,2}$/.test(h); }
+  function tplInfo(h) {
+    if (h === '學員代號') return ['必填', 'TW 加 8 位數字，不能重複。系統用學代認人。', 'TW00012345'];
+    if (h === '姓名') return ['必填', '義工姓名。', '王小明'];
+    if (h === '手機') return ['建議填', '開頭的 0 要保留；沒有手機可以留空。', '0912345678'];
+    if (h === '組別') return ['必填', '格式：編號_大組_功能組。大組幹部可只寫到大組。編號決定排列順序。', '3.1_庶務大組_報名報到'];
+    if (h === '寢室號碼') return ['選填', '報到時會顯示給義工。', '501'];
+    if (h === '班級') return ['選填', '', '北25宗001'];
+    if (h === '區域') return ['選填', '', '北'];
+    if (h === '性別') return ['選填', '', '男'];
+    if (isDayHead(h)) return ['必填', '這天有報名填 1，沒有填 0。更新既有名單時，留空＝不改。', '1'];
+    if (isMealHead(h)) return ['必填', '這一餐要用餐填 1，不用填 0。更新既有名單時，留空＝不改。', '1'];
+    return ['選填', '', ''];
+  }
+  function tplDlg(d) {
+    var miss = d.dayOk.some(function (x) { return !x; }) || !d.days.length, iso = function (s) { return s ? s.replace(/\//g, '-') : ''; };
+    dialog('<h3>下載匯入範本</h3><p class="hint">Excel 檔，標題有註解，另有一頁「填寫說明」。範本裡沒有義工資料。</p><div class="pick"><label><input type="radio" name="tm" value="cur"' + (miss ? '' : ' checked') + '> <b>照目前名單的欄位</b><br><span class="sub">補人或更新這場活動的名單時使用</span></label><label><input type="radio" name="tm" value="new"' + (miss ? ' checked' : '') + '> <b>依活動日期產生欄位</b><br><span class="sub">新活動第一次匯入（整份取代）時使用</span></label></div>' +
+      '<div id="tNew"' + (miss ? '' : ' hidden') + '><div class="g2"><div><label class="f" for="tA">第一天</label><input id="tA" class="t" type="date" value="' + iso(d.days.length ? d.days[0].date : '') + '"></div><div><label class="f" for="tB">最後一天</label><input id="tB" class="t" type="date" value="' + iso(d.days.length ? d.days[d.days.length - 1].date : '') + '"></div></div><label class="f">要統計的用餐</label><div class="checks" id="tM">' + ['早餐', '午餐', '晚餐'].map(function (m) { return '<label><input type="checkbox" value="' + m + '" checked>' + m + '</label>'; }).join('') + '</div><p class="hint">會產生每一天的欄位，用不到的餐別欄位可以在 Excel 裡整欄刪掉。</p></div>', {
+      ok: '下載', validate: function () {
+        var cur = $('dlgBox').querySelector('[name=tm]:checked').value === 'cur';
+        if (cur) return api('a.settings', { ev: d.ev }).then(function (r) { if (!r.ok) return r.error; saveTpl(d, r.heads); return true; });
+        var a = $('tA').value, b = $('tB').value; if (!a || !b) return '請選日期';
+        var t0 = Date.parse(a + 'T00:00:00Z'), n = Math.round((Date.parse(b + 'T00:00:00Z') - t0) / 86400000) + 1;
+        if (!(n >= 1)) return '最後一天要在第一天之後'; if (n > 31) return '一場活動最多 31 天';
+        var meals = checkedOf($('tM')), heads = TPL_FIXED.slice(), md = [];
+        for (var i = 0; i < n; i++) { var x = new Date(t0 + i * 86400000); md.push((x.getUTCMonth() + 1) + '/' + x.getUTCDate()); }
+        md.forEach(function (m) { heads.push(m); }); md.forEach(function (m) { meals.forEach(function (k) { heads.push(m + ' ' + k); }); });
+        saveTpl(d, heads); return true;
+      } });
+    Array.prototype.forEach.call($('dlgBox').querySelectorAll('[name=tm]'), function (i) { i.onchange = function () { $('tNew').hidden = i.value !== 'new'; }; });
+  }
+  function saveTpl(d, heads) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([tplBytes(heads)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = ('匯入範本_' + d.ev + '_' + d.name).replace(/[\\\/:*?"<>|（）()&#'\s]+/g, '_') + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    toast('已下載範本');
+  }
+  function tplBytes(heads) {
+    var x = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var col = function (i) { var s = ''; i++; while (i) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; };
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = 'http:' + '/' + '/schemas.openxmlformats.org/', R = M + 'officeDocument/2006/relationships', P = M + 'package/2006/', SM = M + 'spreadsheetml/2006/main', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', MS = 'urn:schemas-microsoft-com:';
+    var cell = function (ref, v, s) { return '<c r="' + ref + '" t="inlineStr" s="' + s + '"><is><t xml:space="preserve">' + x(v) + '</t></is></c>'; };
+    var flag = heads.map(function (h) { return isDayHead(h) || isMealHead(h); }), W = { 學員代號: 15, 姓名: 11, 手機: 15, 組別: 28, 班級: 14, 寢室號碼: 11 };
+    var note = function (h) { var t = tplInfo(h); return '【' + t[0] + '】' + t[1] + (t[2] ? '\n例如：' + t[2] : '') + (TPL_MUST.indexOf(h) >= 0 ? '\n固定標題：請勿更改標題文字。' : ''); };
+    var rng = []; heads.forEach(function (h, i) { if (flag[i]) rng.push(col(i) + '2:' + col(i) + '3001'); });
+    var s1 = X + '<worksheet xmlns="' + SM + '" xmlns:r="' + R + '"><sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + heads.map(function (h, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (W[h] || (flag[i] ? 10.5 : 10)) + '" style="' + (flag[i] ? 4 : 3) + '" customWidth="1"/>'; }).join('') + '</cols><sheetData><row r="1" ht="24" customHeight="1">' +
+      heads.map(function (h, i) { return cell(col(i) + '1', h, TPL_MUST.indexOf(h) >= 0 ? 1 : 2); }).join('') + '</row></sheetData>' + (rng.length ? '<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="格式不對" error="請填 1（有）或 0（沒有）" sqref="' + rng.join(' ') + '"><formula1>"1,0"</formula1></dataValidation></dataValidations>' : '') + '<legacyDrawing r:id="rId1"/></worksheet>';
+    var info = [['欄位', '是否要填', '怎麼填', '範例']].concat(heads.map(function (h) { var t = tplInfo(h); return [h, t[0], t[1], t[2]]; }), [['', '', '', ''], ['注意事項', '', '', ''], ['1', '', '名單請填在第一頁「義工名單」，標題列不要改、不要刪。紅底是固定標題，欄位左右順序可以調整。', ''], ['2', '', '後台匯入時，會先檢查並列出新增、更新和有問題的列，確認後才寫入。', ''], ['3', '', '更新既有名單時，空白的格子不會蓋掉原本的資料；要取消某天報名請填 0。', '']]);
+    var s2 = X + '<worksheet xmlns="' + SM + '"><cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="11" customWidth="1"/><col min="3" max="3" width="64" customWidth="1"/><col min="4" max="4" width="28" customWidth="1"/></cols><sheetData>' + info.map(function (r, ri) { return '<row r="' + (ri + 1) + '">' + r.map(function (v, i) { return cell(col(i) + (ri + 1), v, ri ? 5 : 2); }).join('') + '</row>'; }).join('') + '</sheetData></worksheet>';
+    var cm = X + '<comments xmlns="' + SM + '"><authors><author>義工報到系統</author></authors><commentList>' + heads.map(function (h, i) { return '<comment ref="' + col(i) + '1" authorId="0"><text><r><rPr><sz val="10"/><rFont val="Microsoft JhengHei"/></rPr><t xml:space="preserve">' + x(note(h)) + '</t></r></text></comment>'; }).join('') + '</commentList></comments>';
+    var vml = '<xml xmlns:v="' + MS + 'vml" xmlns:o="' + MS + 'office:office" xmlns:x="' + MS + 'office:excel"><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>' + heads.map(function (h, i) { return '<v:shape id="_x0000_s' + (1025 + i) + '" type="#_x0000_t202" style="position:absolute;margin-left:60pt;margin-top:2pt;width:210pt;height:78pt;z-index:' + (i + 1) + ';visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto"><v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox/><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>' + [i + 1, 12, 0, 4, i + 4, 40, 5, 6].join(', ') + '</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>0</x:Row><x:Column>' + i + '</x:Column></x:ClientData></v:shape>'; }).join('') + '</xml>';
+    var font = function (more) { return '<font>' + more + '<name val="Microsoft JhengHei"/></font>'; }, fill = function (c) { return '<fill><patternFill patternType="solid"><fgColor rgb="' + c + '"/><bgColor indexed="64"/></patternFill></fill>'; }, xf = function (n, f, l, h, wrap) { return '<xf numFmtId="' + n + '" fontId="' + f + '" fillId="' + l + '" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="' + h + '" vertical="center"' + (wrap ? ' wrapText="1"' : '') + '/></xf>'; };
+    var rels = function (a) { return X + '<Relationships xmlns="' + P + 'relationships">' + a.map(function (r, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/' + r[0] + '" Target="' + r[1] + '"/>'; }).join('') + '</Relationships>'; };
+    return zip([
+      ['[Content_Types].xml', X + '<Types xmlns="' + P + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + CT + 'worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="' + CT + 'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/><Override PartName="/xl/comments1.xml" ContentType="' + CT + 'comments+xml"/></Types>'],
+      ['_rels/.rels', rels([['officeDocument', 'xl/workbook.xml']])],
+      ['xl/workbook.xml', X + '<workbook xmlns="' + SM + '" xmlns:r="' + R + '"><sheets><sheet name="義工名單" sheetId="1" r:id="rId1"/><sheet name="填寫說明" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', rels([['worksheet', 'worksheets/sheet1.xml'], ['worksheet', 'worksheets/sheet2.xml'], ['styles', 'styles.xml']])],
+      ['xl/styles.xml', X + '<styleSheet xmlns="' + SM + '"><fonts count="2">' + font('<sz val="11"/>') + font('<b/><sz val="11"/><color rgb="FFFFFFFF"/>') + '</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fill('FFC00000') + fill('FF1F4E5F') + '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' + xf(49, 1, 2, 'center') + xf(49, 1, 3, 'center') + xf(49, 0, 0, 'left') + xf(1, 0, 0, 'center') + xf(49, 0, 0, 'left', 1) + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', s1], ['xl/worksheets/sheet2.xml', s2],
+      ['xl/worksheets/_rels/sheet1.xml.rels', rels([['vmlDrawing', '../drawings/vmlDrawing1.vml'], ['comments', '../comments1.xml']])],
+      ['xl/comments1.xml', cm], ['xl/drawings/vmlDrawing1.vml', vml],
+    ]);
+  }
+
   /* ---------- 匯入名單 ---------- */
   var IMP_MODE = { upsert: ['新增與更新', '學代已在名單上就更新，沒有就新增'], add: ['只新增', '已在名單上的人不動'], replace: ['整份取代', '清空原本的名單，標題也換成檔案的'] };
   function openImport(d) {
     S.live = function () { /* 匯入畫面不被背景更新蓋掉 */ };
     S.imp = null;
     var drill = d.status === '演練';
-    $('dataBox').innerHTML = '<p><button class="linkbtn" id="impBack">← 回到名單</button></p><div class="card"><h2>匯入名單</h2><label class="f">方式</label><div class="modes">' + Object.keys(IMP_MODE).map(function (m) {
+    $('dataBox').innerHTML = '<p><button class="linkbtn" id="impBack">← 回到名單</button></p><div class="card"><div class="ch"><h2>匯入名單</h2><span class="sp"></span><button class="btn" id="iTpl">下載範本</button></div><p class="hint" style="margin-top:0">第一次匯入建議先下載範本，把名單填進去再匯入，欄位就不會出錯。</p><label class="f">方式</label><div class="modes">' + Object.keys(IMP_MODE).map(function (m) {
       var off = m === 'replace' && !drill;
       return '<label' + (off ? ' class="off"' : '') + '><input type="radio" name="iMode" value="' + m + '"' + (m === 'upsert' ? ' checked' : '') + (off ? ' disabled' : '') + '><span><b>' + IMP_MODE[m][0] + '</b><br><span class="sub">' + IMP_MODE[m][1] + (off ? '（只有演練狀態可用）' : '') + '</span></span></label>';
     }).join('') + '</div><label class="f" for="iFile">選檔案（.xlsx 或 .csv）</label><input id="iFile" class="t file" type="file" accept=".xlsx,.csv,.txt,.tsv">' +
@@ -941,6 +1023,7 @@
       '<ul class="hint"><li>要有標題「學員代號」；新增的人還要有「姓名、手機、組別」。</li><li>檔案裡空白的格子不會蓋掉原本的資料。要取消某天的報名，請填 0。</li><li>按「檢查」不會改到名單，確認沒問題才匯入。匯入前會自動備份整份試算表。</li></ul>' +
       '<div class="acts"><button class="btn primary" id="iCheck">檢查</button><span id="iName" class="sub" style="align-self:center"></span></div></div><div id="iOut"></div>';
     var clear = function () { S.imp = null; $('iOut').innerHTML = ''; };
+    $('iTpl').onclick = function () { tplDlg(d); };
     $('impBack').onclick = function () { renderData(); };
     each('[name=iMode]', function (i) { i.onchange = clear; });
     $('iFile').onchange = function () { $('iText').value = ''; clear(); }; $('iText').oninput = function () { $('iFile').value = ''; clear(); };
