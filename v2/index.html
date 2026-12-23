@@ -59,7 +59,7 @@
   .login-head .wrap { padding-bottom: 0; }
   .login-head h1 { margin: 0; font-size: 44px; line-height: 1.15; }
   .login-head .lede { margin: 10px 0 0; font-size: 16px; opacity: .88; }
-  .login .box { margin-top: -32px; background: var(--card); border-radius: 18px; padding: 8px 20px 24px; border: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(22,34,30,.45); }
+  .login .box { position: relative; z-index: 1; margin-top: -32px; background: var(--card); border-radius: 18px; padding: 8px 20px 24px; border: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(22,34,30,.45); }
   label.f { display: block; font-size: 15px; color: var(--mute); margin: 16px 0 6px; font-weight: 600; }
   .frow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
   .clearop { border: 0; background: none; color: var(--acc); font-size: 15px; font-weight: 600; padding: 16px 0 6px 8px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -434,7 +434,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.0.1';
+  var VERSION = '2.0.2';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -1652,6 +1652,8 @@
   function showLogin(msg) {
     $('viewMain').hidden = true; $('viewLogin').hidden = false;
     $('evCode').textContent = EV || '（缺少）';
+    var al = document.querySelector('.adminlink');
+    if (al) al.href = '../admin/' + (EV ? '?e=' + encodeURIComponent(EV) : '');
     $('inOp').value = S.op || '';
     $('btnClearOp').hidden = !S.op;
     $('inPass').value = '';
