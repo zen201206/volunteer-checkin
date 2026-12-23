@@ -69,6 +69,7 @@
   .evbox { display: block; position: relative; margin-top: 14px; padding: 8px 12px; border: 1px solid #6f9d93; border-radius: 12px; background: #2b635b; }
   .evbox span { display: block; font-size: 15px; } .evbox::after { content: "▾"; position: absolute; right: 12px; top: 8px; pointer-events: none; }
   .evbox select { width: calc(100% + 24px); margin: 0 -12px -8px; padding: 0 12px 8px; border: 0; background: transparent; color: inherit; font-size: 17px; font-weight: 700; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer; }
+  .evbox .ssb { width: calc(100% + 24px); margin: 0 -12px -8px; padding: 0 12px 8px; border: 0; background: transparent; color: inherit; font-size: 17px; font-weight: 700; } .evbox .ssb svg { display: none; } .evbox .ssb span { display: block; font-size: inherit; } .evbox .ssb:focus { outline: none; }
   .evbox option { color: var(--ink); background: #fff; font-weight: 400; } .evbox:focus-within { outline: 3px solid #f2d58c; outline-offset: 2px; } .evbox select:focus { outline: none; }
   .side { display: flex; flex-direction: column; flex: 1; } .side .lab { margin: 18px 8px 4px; font-size: 15px; color: #cfe0db; }
   .rest { display: flex; flex-direction: column; flex: 1; }
@@ -156,6 +157,7 @@
 
   /* 活動設定、紀錄 */
   .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .visrow { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; } .visprev { border-radius: 12px; overflow: hidden; background: var(--acc); color: #fff; } .visprev .vi { height: 154px; background: var(--acc) center / cover no-repeat; } .visprev.none .vi { height: 40px; } .visprev b { display: block; padding: 10px 14px 14px; font-family: var(--f-title); font-weight: 400; font-size: 21px; line-height: 1.3; }
   .stnote { margin: 0 0 14px; } .abtn { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
   .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .modes label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; }
@@ -209,6 +211,7 @@
     .top { position: sticky; top: 0; z-index: 10; height: 66px; background: var(--acc); color: var(--onacc); border-bottom: 4px solid var(--c2); padding: 0 158px 0 18px; display: flex; align-items: center; } .top .brand { display: none; }
     .evbox { margin: 0; padding: 0; border: 0; background: none; border-radius: 6px; max-width: 100%; min-width: 0; } .evbox span { display: none; } .evbox::after { right: 0; top: 11px; }
     .evbox select { width: auto; max-width: 100%; height: 46px; margin: 0; padding: 0 20px 0 0; font-family: var(--f-title); font-weight: 400; font-size: 22px; }
+    .evbox .ssw, .evbox .ssb, .evbox .ssb span { display: block !important; } .evbox .ssb { width: auto; max-width: 100%; height: 46px; margin: 0; padding: 0 20px 0 0; font-family: var(--f-title); font-weight: 400; font-size: 22px; }
     .phr { position: fixed; z-index: 11; top: 11px; right: 14px; color: #fff; gap: 8px; } .phr .sub { color: #fff; font-size: 15px; } .phr #dataRefresh { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: #34695f; color: #fff; } .phr #dataRefresh svg { display: block; } .phr #dataRefresh span { display: none; }
     .side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); background: #fff; color: var(--mute); border-top: 1px solid var(--line); } .side > .lab, .side .lg { display: none; }
     .side > .nav, #navMore { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; height: 58px; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font-size: 15px; position: relative; } .side > .nav svg { display: block; } .side > .nav:hover { background: none; } .side > .nav.on, #navMore.on { background: var(--soft); color: #123a35; font-weight: 700; } #navMore .badge { position: absolute; top: 2px; right: 12px; }
@@ -218,7 +221,7 @@
     .ph { gap: 10px; margin-bottom: 12px; } .ph h1 { font-size: 28px; } .ph.quiet h1, .ph .pill.live, .ph.quiet .sp { display: none; } .ph.quiet:has(.pill.live) { margin: 0; }
     .app-card .row { grid-template-columns: 1fr; } .btn { height: 46px; } .btn.sm { height: 42px; }
     .evs, .evs tbody { display: block; } .evs thead { display: none; } .evs tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 14px 0; border-bottom: 1px solid var(--line); } table.tb.evs td { padding: 2px 0; border: 0; background: none; } .evs td:nth-child(2) { grid-column: 1 / 3; grid-row: 2; } table.tb.evs td:last-child { grid-column: 1 / 3; width: auto; } .evs .acts { flex-wrap: wrap; margin-top: 8px; } .evs .nm { font-size: 19px; } .evs .more .pop { right: auto; left: 0; top: 46px; } .evs .more:last-child .pop { left: auto; right: 0; }
-    .g2, .modes { grid-template-columns: 1fr; } .dayrow { grid-template-columns: 1fr 1fr auto; } .cuts > div { grid-template-columns: 52px 1fr 1fr; }
+    .g2, .modes, .visrow { grid-template-columns: 1fr; } .dayrow { grid-template-columns: 1fr 1fr auto; } .cuts > div { grid-template-columns: 52px 1fr 1fr; }
     .t, select.t { height: 48px; font-size: 17px; } textarea.t { height: 90px; }
     .card { padding: 16px 14px; } #dataBox table.tb th, #dataBox table.tb td { padding: 9px 6px; } #dataBox .nm, #dataBox td:first-child, #dataBox td.dl { white-space: nowrap; }
     table.tb .hide-sm { display: none; }
@@ -239,7 +242,7 @@
     .mbox:not(.det) .x, .mbox.det .y, .mbox:not(.det) tr.nx { display: none; } .mbox.det th, .mbox.det td { padding-right: 10px; font-size: 16px; }
     .mbtn { display: block; width: 100%; height: 48px; margin-top: 12px; } .mbox + .mbtn + .acts { margin-top: 10px; }
     /* 義工名單：一人一列 */
-    .filters { grid-template-columns: minmax(0, 1fr) auto; } .filters.two { grid-template-columns: 1fr; } .filters #rq { grid-column: 1; } #fltBtn { display: inline-flex; align-items: center; height: 48px; } .filters:not(.two) select { display: none; grid-column: 1 / 3; } .filters.open select { display: block; }
+    .filters { grid-template-columns: minmax(0, 1fr) auto; } .filters.two { grid-template-columns: 1fr; } .filters #rq { grid-column: 1; } #fltBtn { display: inline-flex; align-items: center; height: 48px; } .filters:not(.two) > select, .filters:not(.two) > .ssw { display: none; grid-column: 1 / 3; } .filters.open > select, .filters.open > .ssw { display: block; }
     #rList table, #rList tbody { display: block; } #rList thead { display: none; } #rList tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 12px 0; border-top: 1px solid #d5ded9; } #rList table.tb td { display: block; padding: 0; border: 0; background: none; }
     #rList td.c-n { grid-column: 1; grid-row: 1; } #dataBox #rList .nm { font-family: var(--f-title); font-weight: 400; font-size: 25px; line-height: 1.35; } #rList td.c-g { grid-column: 1; grid-row: 2; } #rList td.c-g .sub { display: inline; margin-left: 8px; font-size: 16px; } #rList td.c-ph { grid-column: 1; grid-row: 3; font-size: 17px; } #rList td.c-t { grid-column: 2; grid-row: 1 / 3; text-align: right; } #rList td.c-act { grid-column: 2; grid-row: 3; text-align: right; } #rList table.tb td.c-dl, #rList table.tb td.hide-sm, #expAll { display: none; } #accBox, #pendBox { overflow-x: auto; } #rList td a[href^="tel:"] { display: inline-block; padding: 6px 0; }
   }
@@ -368,11 +371,12 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="../v2/config.js"></script>
+<script src="../v2/select.js"></script>
 <script>
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.6.0';
+  var VERSION = '2.7.0';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -933,11 +937,11 @@
       if (o.end && o.end > now && (!next || o.end < nextAt)) { next = o; nextAt = o.end; }
       return o;
     });
-    $('dataBox').innerHTML = (next ? '<div class="next" id="nextMeal"><div><div class="t1">下一餐　' + esc(next.m.k) + '</div><div class="t2">實際要準備</div></div><div class="no">' + next.n + '<small> 份</small></div><div class="t3"><span>還沒報到的人另有 ' + (next.all - next.n) + ' 份</span><span>全部到齊是 ' + next.all + ' 份</span></div></div>' : '') +
-      '<div class="mbox" id="mealTb"><table class="ml"><thead><tr><th></th><th class="now y">要準備</th><th class="y">還沒報到</th><th class="x">全部到齊</th><th class="x">報名登記</th>' + (show ? '<th class="x">加餐</th><th class="x">不吃</th>' : '') + '</tr></thead><tbody>' +
+    $('dataBox').innerHTML = (next ? '<div class="next" id="nextMeal"><div><div class="t1">下一餐　' + esc(next.m.k) + '</div><div class="t2">實際要準備</div></div><div class="no">' + next.n + '<small> 份</small></div><div class="t3"><span>還沒報到的人另有 ' + (next.all - next.n) + ' 份</span><span>全部報到後共 ' + next.all + ' 份</span></div></div>' : '') +
+      '<div class="mbox" id="mealTb"><table class="ml"><thead><tr><th></th><th class="now y">要準備</th><th class="y">還沒報到</th><th class="x">全部報到後</th><th class="x">報名登記</th>' + (show ? '<th class="x">加餐</th><th class="x">不吃</th>' : '') + '</tr></thead><tbody>' +
       rows.map(function (o) { var m = o.m; return '<tr class="' + (o === next ? 'nx' : o.end && o.end <= now ? 'past' : '') + '"><td>' + esc(m.k) + '</td><td class="now y">' + o.n + '</td><td class="y">＋' + (o.all - o.n) + '</td><td class="x">' + o.all + '</td><td class="x">' + m.reg + '</td>' + (show ? '<td class="x">' + m.plus + '</td><td class="x">' + m.minus + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' +
       '<button class="btn mbtn" id="mealDet"></button><div class="acts" style="margin-top:14px;align-items:center"><button class="btn" id="expMeal">下載 Excel</button></div>' +
-      '<p class="hint" style="font-size:16px">要準備＝已報到的人要吃的份數，改過用餐就用最新的，現場新增也算在內。數字會隨報到人數增加。這裡是整場活動的份數，不分大組。</p>';
+      '<p class="hint" style="font-size:16px">要準備＝已報到的人要吃的份數，改過用餐就用最新的，現場新增也算在內。數字會隨報到人數增加。這裡是整場活動的份數，不分大組。<br>' + (show ? '全部報到後＝報名登記＋加餐－不吃。還沒報到、但已經先在線上改餐的人，也用改過的算。' : '全部報到後＝報名登記的份數。') + '</p>';
     var det = function () { $('mealTb').classList.toggle('det', !!S.f.det); $('mealDet').textContent = S.f.det ? '回到要準備的份數' : '看明細（報名' + (show ? '、加餐、不吃' : '') + '）'; };
     det();
     $('mealDet').onclick = function () { S.f.det = !S.f.det; det(); };
@@ -952,12 +956,66 @@
     if (VIEWS[S.view]) renderData(true); else delete S.data[S.ev + '|data'];
   }
   function personForm(d, e, lockCode, isNew) {
-    var tip = { code: isNew ? '沒有就留空，系統自動編號' : 'TW 加 8 位數字', group: '例如 3.1_庶務大組_報名報到' };
+    var tip = { code: isNew ? '沒有就留空，系統自動編號' : 'TW 加 8 位數字' };
     return '<div class="g2">' + d.fields.map(function (k) {
-      return '<div' + (k === 'group' ? ' class="wide"' : '') + '><label class="f" for="pf_' + k + '">' + FORM_LABEL[k] + ((isNew ? ['name', 'group'] : ['code', 'name', 'group']).indexOf(k) >= 0 ? ' <span class="req">必填</span>' : '') + '</label><input id="pf_' + k + '" class="t" maxlength="60" value="' + esc(e[k] || '') + '"' + (tip[k] ? ' placeholder="' + tip[k] + '"' : '') + (k === 'group' ? ' list="pfGroups"' : k === 'phone' ? ' inputmode="tel"' : '') + (k === 'code' && lockCode ? ' disabled' : '') + '>' + (k === 'code' && lockCode ? '<p class="hint">已報到，不能改學代</p>' : '') + '</div>';
-    }).join('') + '</div><datalist id="pfGroups">' + d.glist.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
+      if (k === 'big') return '<input type="hidden" id="pf_big" value="' + esc(e.big || '') + '">';   // 跟著選的大組走
+      if (k === 'group') return '<div class="wide g2"><div><label class="f" for="pgB">大組 <span class="req">必填</span></label><select id="pgB" class="t"></select></div><div><label class="f" for="pgF">功能組 <span class="req">必填</span></label><select id="pgF" class="t"></select></div></div>' +
+        '<div class="wide" id="pgTx" hidden><label class="f" for="pgT">自己輸入</label><input id="pgT" class="t" maxlength="50"></div><input type="hidden" id="pf_group" value="' + esc(e.group || '') + '">';
+      return '<div' + (k === 'group' ? ' class="wide"' : '') + '><label class="f" for="pf_' + k + '">' + FORM_LABEL[k] + ((isNew ? ['name', 'group'] : ['code', 'name', 'group']).indexOf(k) >= 0 ? ' <span class="req">必填</span>' : '') + '</label><input id="pf_' + k + '" class="t" maxlength="60" value="' + esc(e[k] || '') + '"' + (tip[k] ? ' placeholder="' + tip[k] + '"' : '') + (k === 'phone' ? ' inputmode="tel"' : '') + (k === 'code' && lockCode ? ' disabled' : '') + '>' + (k === 'code' && lockCode ? '<p class="hint">已報到，不能改學代</p>' : '') + '</div>';
+    }).join('') + '</div>' +
       (d.days.length ? '<label class="f">報名日期</label><div class="checks" id="pfDays">' + d.days.map(function (x, i) { return '<label><input type="checkbox" value="' + i + '"' + (e.days.indexOf(i) >= 0 ? ' checked' : '') + (d.dayOk[i] ? '' : ' disabled') + '>' + esc(x.col) + (d.dayOk[i] ? '' : '（名單沒有）') + '</label>'; }).join('') + '</div>' : '') +
       (d.meals.list.length ? '<label class="f">報名用餐</label><div class="checks" id="pfMeals">' + d.meals.list.map(function (m) { return '<label><input type="checkbox" value="' + esc(m.k) + '"' + (e.meals.indexOf(m.k) >= 0 ? ' checked' : '') + '>' + esc(m.k) + '</label>'; }).join('') + '</div>' : '');
+  }
+  /** 名單上用過的組別 → [{ B, fns: [{ F, g }] }]；同一組有不同寫法時只留一個（優先用有編號、比較多人用的） */
+  function groupTree(list) {
+    var by = {}, out = [];
+    var no = function (g) { var m = String(g).match(/^(\d+(\.\d+)?)/); return m ? Number(m[1]) : 9999; };
+    list.forEach(function (x) {
+      if (!x.g || !x.B) return;
+      var b = by[x.B]; if (!b) { b = by[x.B] = { B: x.B, o: 9999, by: {}, fns: [] }; out.push(b); }
+      var f = b.by[x.F]; if (!f) { f = b.by[x.F] = { F: x.F, o: 9999, n: {} }; b.fns.push(f); }
+      f.n[x.g] = (f.n[x.g] || 0) + 1; f.o = Math.min(f.o, no(x.g)); b.o = Math.min(b.o, f.o);
+    });
+    var sort = function (k) { return function (a, b) { return a.o - b.o || String(a[k]).localeCompare(String(b[k]), 'zh-Hant'); }; };
+    out.sort(sort('B')).forEach(function (b) {
+      b.fns.sort(sort('F')).forEach(function (f) { f.g = Object.keys(f.n).sort(function (p, q) { return (no(p) === 9999) - (no(q) === 9999) || f.n[q] - f.n[p]; })[0]; });
+    });
+    return out;
+  }
+  /** 組別：先選大組，再選功能組；清單上沒有的可以自己輸入。沒動過就保留原本的寫法 */
+  function bindGroup(d) {
+    var tree = groupTree(d.people.filter(function (x) { return x.e; }).map(function (x) { return { B: x.B, F: x.F, g: x.e.group }; })), OWN = '__own__';
+    tree.forEach(function (b) { b.real = b.fns.length; if (!b.fns.some(function (f) { return !f.F; })) b.fns.push({ F: '', g: b.B, none: 1 }); });
+    var raw = $('pf_group').value, cur = null;
+    d.people.forEach(function (x) { if (!cur && x.e && raw && x.e.group === raw && (!$('pf_big') || x.e.big === $('pf_big').value)) cur = { B: x.B, F: x.F }; });
+    if (!cur && raw) { var m = raw.replace(/^\d+(\.\d+)*[\s_\-]+/, '').match(/^([^\s_\-]+)(?:[\s_\-]+(.+))?$/); cur = m ? { B: m[1], F: (m[2] || '').trim() } : null; }
+    var opts = function (id, head, list, own, v) { $(id).innerHTML = (head ? '<option value="">' + head + '</option>' : '') + list.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + (own ? '<option value="' + OWN + '">清單上沒有，自己輸入</option>' : ''); if (v != null) $(id).value = v; };
+    var big = function () { return tree.filter(function (b) { return b.B === $('pgB').value; })[0]; };
+    var fns = function (v) {
+      var b = big(), own = $('pgB').value === OWN;
+      if (b) opts('pgF', b.real === 1 && v == null ? '' : '請選擇', b.fns.map(function (f) { return ['f' + f.F, f.none ? '沒有功能組' : f.F || '大組幹部']; }), true, v == null ? null : v);
+      else opts('pgF', own ? '寫在下面' : '先選大組', [], false);
+      $('pgF').disabled = !b;
+    };
+    var calc = function () {
+      var b = big(), ob = $('pgB').value === OWN, of = $('pgF').value === OWN, t = $('pgT').value.trim(), g = '', B = '';
+      $('pgTx').hidden = !(ob || of); $('pgT').placeholder = ob ? '大組_功能組，例如 庶務大組_報名報到' : '功能組的名稱，例如 報名報到';
+      if (ob) { g = t; B = t.replace(/^\d+(\.\d+)*[\s_\-]+/, '').split(/[\s_\-]+/)[0]; }
+      else if (b && of) { g = t ? b.B + '_' + t : ''; B = b.B; }
+      else if (b) { B = b.B; b.fns.forEach(function (f) { if ('f' + f.F === $('pgF').value) g = f.g; }); }
+      $('pf_group').value = g; if ($('pf_big')) $('pf_big').value = g ? B : '';
+    };
+    opts('pgB', '請選擇', tree.map(function (b) { return [b.B, b.B]; }), true, '');
+    if (cur) {
+      if (tree.some(function (b) { return b.B === cur.B; })) {
+        $('pgB').value = cur.B;
+        if (big().fns.some(function (f) { return f.F === cur.F; })) fns('f' + cur.F); else { fns(OWN); $('pgT').value = cur.F; }
+      } else { $('pgB').value = OWN; fns(); $('pgT').value = raw; }
+      var keep = [$('pf_group').value, $('pf_big') ? $('pf_big').value : '']; calc(); $('pf_group').value = keep[0]; if ($('pf_big')) $('pf_big').value = keep[1];
+    } else fns();
+    $('pgB').onchange = function () { $('pgT').value = ''; fns(); calc(); };
+    $('pgF').onchange = function () { $('pgT').value = ''; calc(); if ($('pgF').value === OWN) $('pgT').focus(); };
+    $('pgT').oninput = calc;
   }
   function readPerson(d, isNew) {
     var v = {};
@@ -966,7 +1024,7 @@
     v.meals = $('pfMeals') ? checkedOf($('pfMeals')) : [];
     if (!/^(TW\d{8}|N\d{5})$/i.test(v.code.replace(/\s/g, '')) && !(isNew && !v.code)) return { err: '學代格式不對，應該是 TW 加 8 位數字' + (isNew ? '；沒有學代請留空' : '') };
     if (!v.name) return { err: '請填姓名' };
-    if (!v.group) return { err: '請填組別' };
+    if (!v.group) return { err: '請選大組和功能組' };
     return { v: v };
   }
   function editPerson(d, x) {
@@ -976,6 +1034,7 @@
         var r = readPerson(d); if (r.err) return r.err;
         return api('a.personSave', { ev: d.ev, c: x.c, old: x.e, v: r.v }, 60000).then(function (o) { if (!o.ok) return o.error; if (o.changed) rosterDone('已儲存 ' + r.v.name + ' 的 ' + o.changed + ' 項變更'); else toast('內容沒有不同'); return true; });
       } });
+    bindGroup(d);
     if ($('pfDel')) $('pfDel').onclick = function () {
       dialog('<h3>刪除義工</h3><p>把「' + esc(x.n + ' ' + x.c) + '」從名單刪除？</p><p class="hint">臨時不來的人不用刪，沒報到就會算未到。刪除的內容會留在「紀錄」裡，可以照著補回來。</p>', { ok: '刪除', danger: true, validate: function () {
         return api('a.personDelete', { ev: d.ev, c: x.c }, 60000).then(function (o) { if (!o.ok) return o.error; rosterDone('已刪除 ' + x.n); return true; });
@@ -988,6 +1047,7 @@
         var r = readPerson(d, true); if (r.err) return r.err;
         return api('a.personAdd', { ev: d.ev, v: r.v }, 60000).then(function (o) { if (!o.ok) return o.error; rosterDone('已新增 ' + r.v.name); return true; });
       } });
+    bindGroup(d);
   }
   /* 現場新增的處理 */
   function walkBtns(w) {
@@ -1007,6 +1067,7 @@
         var r = readPerson(d, true); if (r.err) return r.err;
         return send({ act: 'add', v: r.v }).then(function (o) { if (!o.ok) return o.error; rosterDone('已把 ' + r.v.name + ' 加入名單'); return true; });
       } });
+      bindGroup(d);
       return;
     }
     dialog('<h3>對應到名單上的人　<span class="sub">' + esc(w.n + ' ' + w.ph) + '</span></h3><p class="hint">他本來就在名單裡時使用。選好之後，報到會算在那個人身上。</p><input id="mq" class="t" type="search" placeholder="搜尋姓名、學代或手機" aria-label="搜尋"><div id="mList" class="mlist"></div>', { ok: '對應', validate: function () {
@@ -1275,6 +1336,8 @@
       '</div></div>' +
       '<div class="card" id="onCard"><h2>線上報到</h2><p class="hint" style="margin-top:0">義工用自己的手機，輸入姓名就能報到和報餐。和報到台可以同時使用。</p><label class="switch"><input type="checkbox" id="sOn"' + (v.online ? ' checked' : '') + '><span>開啟線上報到</span></label><div id="onMore">' +
       '<label class="f" for="sOm">線上報到的成功訊息</label><textarea id="sOm" class="t" style="height:84px" maxlength="500">' + esc(v.onlineMsg) + '</textarea><p class="hint">任何人輸入姓名都看得到，請不要放寢室或手機。可以用 {{姓名}}、{{組別}}。</p>' +
+      '<label class="f" for="visPick">主視覺圖片（選填）</label><div class="visrow"><div class="visprev" id="visPrev"><div class="vi"></div><b>' + esc(v.name) + '</b></div><div><div class="acts"><button type="button" class="btn" id="visPick">選擇圖片</button><button type="button" class="btn" id="visDel">移除圖片</button><input type="file" id="visFile" accept="image/*" hidden></div>' +
+      '<p class="hint">顯示在線上報到第一頁的最上方；沒有圖片就是深青色。</p><p class="hint">建議橫式、寬 1200 像素以上，比例約 3：2。邊緣可能會裁掉一點，重要的字請放中間。</p><p class="hint" id="visMsg" role="status"></p></div></div>' +
       '<div class="g2"><div><label class="f" for="sOf">開放報到起</label><input id="sOf" class="t" type="datetime-local" value="' + dt(v.openFrom) + '"></div><div><label class="f" for="sOt">開放報到迄</label><input id="sOt" class="t" type="datetime-local" value="' + dt(v.openTo) + '"></div></div><p class="hint">空白＝活動第一天 00:00 到最後一天 23:59。演練時不受這個時間限制。</p>' +
       '<label class="f" for="sMd">活動幾天前開始可以改餐</label><div class="mdrow"><input id="sMd" class="t" type="number" inputmode="numeric" min="0" max="60" value="' + esc(v.mealDays) + '"><span>天前。不用先報到就能改。</span></div>' +
       (mealNames.length ? '<label class="f">用餐回報截止</label><div class="cuts">' + mealNames.map(function (n) { var c = (v.cutoffs[n] || '').split(' '); return '<div data-cut="' + esc(n) + '"><b>' + esc(n) + '</b><select class="t" aria-label="' + esc(n) + '截止日">' + ['前一天', '當天'].map(function (x) { return opt(x, x, c[0] || '當天'); }).join('') + '</select><input class="t" type="time" aria-label="' + esc(n) + '截止時間" value="' + esc(c[1] || '') + '"></div>'; }).join('') + '</div><p class="hint">過了截止仍可修改，會標註「逾時」。時間空白＝不設截止。</p>' : '') + '</div></div>' +
@@ -1283,6 +1346,7 @@
       '<label class="f">用餐欄位</label><div class="checks" id="mealBox">' + (mealHeads.length ? mealHeads.map(function (m) { return '<label' + (d.heads.indexOf(m) < 0 ? ' class="bad" title="名單沒有這一欄"' : '') + '><input type="checkbox" value="' + esc(m) + '"' + (v.meals.indexOf(m) >= 0 ? ' checked' : '') + (d.locked ? ' disabled' : '') + '>' + esc(m) + (d.heads.indexOf(m) < 0 ? '（名單沒有）' : '') + '</label>'; }).join('') : '<span class="hint">名單裡沒有用餐欄位。標題寫成「12/5 午餐」這樣，這裡就會出現。</span>') + '</div></div>' +
       '<div class="savebar"><span id="saveMsg" class="sub">沒有未儲存的變更</span><span class="sp"></span><button type="button" class="btn" id="setUndo" disabled>還原</button><button type="submit" class="btn primary" id="setSave" disabled>儲存設定</button></div></form>' +
       '<div class="card"><h2>統計分頁</h2><p class="hint" style="margin-top:0">後台的報到狀況隨時是最新數字。試算表的「統計」「差異清單」分頁要按這裡才會更新。</p><div class="acts" style="align-items:center"><button class="btn" id="runStats">更新統計</button><a class="btn abtn" target="_blank" rel="noopener" href="https:' + '/' + '/docs.google.com/spreadsheets/d/' + encodeURIComponent(d.sheetId) + '/edit">開啟試算表</a><span class="sub" id="statsAt">' + (d.statsAt ? '上次更新 ' + esc(d.statsAt) : '還沒更新過') + '</span></div></div>';
+    bindVisual(v);
     var drawDays = function () {
       var used = d.heads.filter(function (h) { return fixed.indexOf(h) < 0 && !isMealHead(h) && h !== '寢室號碼'; });
       $('dayRows').innerHTML = S.set.days.map(function (x, i) {
@@ -1312,6 +1376,54 @@
     on('clearDrill', function () { clearDlg(d); });
     on('runStats', function (b) { runStats(b); });
   }
+  /* 主視覺：在瀏覽器裡先縮小再送出；按「儲存設定」才會真的換 */
+  function visShow(url) { var p = $('visPrev'); if (!p) return; p.firstChild.style.backgroundImage = url ? 'url("' + url + '")' : ''; p.classList.toggle('none', !url); $('visDel').hidden = !url; }
+  function bindVisual(v) {
+    var ev = S.ev, id = v.visual || '';
+    S.vis = S.vis || {};
+    visShow('');
+    if (id && S.vis[id]) visShow(S.vis[id]);
+    else if (/^https:/.test(id)) visShow(id);
+    else if (/^drive:/.test(id)) {
+      $('visMsg').textContent = '讀取圖片中…';
+      api('visual', { ev: ev }).then(function (d) {
+        if (d.ok && d.data) S.vis['drive:' + d.id] = d.data;
+        if (!$('visMsg') || S.ev !== ev || !S.set || S.set.d.v !== v || S.set.visual !== undefined) return;
+        $('visMsg').textContent = S.vis[id] ? '' : '讀不到目前的圖片，請重新選一張'; if (S.vis[id]) visShow(S.vis[id]);
+      }).catch(function () { if ($('visMsg')) $('visMsg').textContent = '讀不到目前的圖片，請稍後再看'; });
+    }
+    $('visPick').onclick = function () { $('visFile').click(); };
+    $('visDel').onclick = function () { S.set.visual = ''; visShow(''); $('visMsg').textContent = '按「儲存設定」後就會移除'; setDirty(true); };
+    $('visFile').onchange = function () {
+      var f = $('visFile').files[0]; $('visFile').value = '';
+      if (!f) return;
+      shrink(f).then(function (r) {
+        if (!$('visMsg')) return;
+        S.set.visual = r.url; visShow(r.url); setDirty(true);
+        $('visMsg').innerHTML = (r.w < 1200 ? '<b class="warnt">這張只有 ' + r.w + ' 像素寬，顯示出來可能會模糊。</b><br>' : '') + (r.h > r.w ? '<b class="warnt">這是直式圖片，上下會裁掉很多。</b><br>' : '') + '預覽是手機上的樣子，按「儲存設定」後才會換上。';
+      }, function () { toast('讀不到這張圖片，請改用 JPG 或 PNG', true); });
+    };
+  }
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onerror = function () { URL.revokeObjectURL(u); no(new Error('圖片')); };
+      im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight, side = 1400, q = 0.86, url = '';
+        if (!w || !h) { no(new Error('圖片')); return; }
+        for (var i = 0; i < 12; i++) {
+          var k = Math.min(1, side / Math.max(w, h)), c = document.createElement('canvas'), x;
+          c.width = Math.round(w * k); c.height = Math.round(h * k); x = c.getContext('2d');
+          x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+          url = c.toDataURL('image/jpeg', q);
+          if (url.length < 380000) break;
+          if (q > 0.62) q -= 0.08; else side = Math.round(side * 0.85);
+        }
+        URL.revokeObjectURL(u); ok({ url: url, w: w, h: h });
+      };
+      im.src = u;
+    });
+  }
   function setDirty(on) {
     S.dirty = on;
     if (!$('setSave')) return;
@@ -1328,12 +1440,16 @@
       openFrom: dt('sOf'), openTo: dt('sOt'), cutoffs: cut, days: d.locked ? d.v.days : S.set.days,
       meals: d.locked ? d.v.meals : Array.prototype.map.call($('mealBox').querySelectorAll('input:checked'), function (i) { return i.value; }),
     };
+    var vis = S.set.visual;
+    if (vis !== undefined) v.visual = vis;
     var b = $('setSave'); b.disabled = true; b.textContent = '儲存中…';
+    $('setForm').inert = true;   // 儲存中不能再改，免得存完重畫時新改的內容不見
     api('a.settingsSave', { ev: d.ev, rev: d.rev, v: v }, 90000).then(function (r) {
       if (gen !== S.gen) return;
       if (!r.ok) throw new Error(r.error);
+      if (vis && r.v.visual) S.vis[r.v.visual] = vis;
       settingsDone(r); toast(r.changed ? '已儲存 ' + r.changed + ' 項變更' : '內容沒有不同');
-    }).catch(function (e) { if (gen === S.gen && $('setSave')) { b.disabled = false; b.textContent = '儲存設定'; } fail(e); });
+    }).catch(function (e) { if (gen === S.gen && $('setSave')) { b.disabled = false; b.textContent = '儲存設定'; $('setForm').inert = false; } fail(e); });
   }
   /* 設定或狀態改過：清單和其他頁面的資料都要重讀 */
   function settingsDone(r) {
@@ -1355,7 +1471,7 @@
   function afterClear(r) { return r.cleared && r.cleared.backup ? '已清除：' + r.cleared.text + '。備份放在「活動檔案」資料夾' : ''; }
   function liveDlg(d, total) {
     var first = d.statusSet === '演練';
-    dialog('<h3>' + (first ? '切換為正式' : '重新開放') + '</h3><p>切換後就是真正的報到。活動日期和用餐欄位會鎖住，手機的「演練」提示會消失。</p>' +
+    dialog('<h3>' + (first ? '切換為正式' : '重新開放') + '</h3><p>切換後就是真正的報到。活動日期和用餐欄位會鎖住，手機的「演練」提示會消失。</p>' + d.warnings.filter(function (m) { return /開放時間/.test(m); }).map(function (m) { return '<div class="pwnote"><b>請先確認</b><br>' + esc(m) + '</div>'; }).join('') +
       (first && total ? '<div class="pwnote"><b>目前有演練資料</b><br>' + esc(drillText(d)) + '</div><div class="pick"><label><input type="radio" name="lc" value="y"> 清除，從零開始（先自動備份一份）</label><label><input type="radio" name="lc" value="n"> 保留，這些算正式的報到資料</label></div>' +
         '<div id="lcWord" hidden><label class="f" for="cWord">確定要清除，請輸入「清除」</label><input id="cWord" class="t" autocomplete="off"></div>' : ''), {
       ok: first ? '切換為正式' : '重新開放', validate: function () {
