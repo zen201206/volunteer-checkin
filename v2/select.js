@@ -119,6 +119,7 @@
   }
   document.addEventListener('pointerdown', function (e) { if (cur && !cur.back && !cur.box.contains(e.target) && !cur.sel.__ss.b.contains(e.target)) close(false); }, true);
   window.addEventListener('scroll', function (e) { if (cur && !cur.back && e.target !== cur.box) close(false); }, true);
+  window.addEventListener('popstate', function () { if (cur) close(false); });
   window.addEventListener('resize', function () { if (cur && !cur.back) close(false); });
   function scan(n) { if (n.nodeType !== 1) return; if (n.tagName === 'SELECT') enhance(n); else Array.prototype.forEach.call(n.querySelectorAll('select'), enhance); }
   new MutationObserver(function (l) {
