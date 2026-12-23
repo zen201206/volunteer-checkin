@@ -296,7 +296,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.2.0';
+  var VERSION = '2.2.1';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -308,7 +308,7 @@
   window.addEventListener('unhandledrejection', function (e) { var r = e.reason; showFatal('程式錯誤：' + ((r && r.message) || r)); });
   function showFatal(m) { var el = $('fatal'); el.textContent = m + '（請重新整理頁面）'; el.hidden = false; }
 
-  var S = { gen: 0, token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null, ev: '', data: {}, f: null, dirty: false, set: null, lf: null };
+  var S = { gen: 0, token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null, ev: '', data: {}, wait: {}, live: null, f: null, dirty: false, set: null, lf: null };
   function isAdmin() { return S.me && S.me.role === ROLE_ADMIN; }
 
   /* ---------- 小工具 ---------- */
@@ -388,7 +388,7 @@
   }
   function logout(msg) {
     var t = S.token;
-    S.token = ''; S.me = null; S.events = null; S.accounts = null; S.pending = []; S.data = {}; S.ev = ''; S.f = null; S.dirty = false; S.set = S.lf = null; $('main').innerHTML = '';
+    S.token = ''; S.me = null; S.events = null; S.accounts = null; S.pending = []; S.data = {}; S.wait = {}; S.live = null; S.ev = ''; S.f = null; S.dirty = false; S.set = S.lf = null; $('main').innerHTML = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* 略過 */ }
     if (t) api('a.logout', { token: t }).catch(function () { /* 略過 */ });
     closeDlg(null);
@@ -403,7 +403,16 @@
     $('meRole').className = 'pill ' + (me.role === ROLE_ADMIN ? 'admin' : 'off');
     Array.prototype.forEach.call(document.querySelectorAll('[data-admin]'), function (el) { el.hidden = !isAdmin(); });
     go(S.view || 'events');
+    prefetch();
     if (isAdmin()) refreshPending();
+  }
+  /** 登入後趁使用者看活動清單時，先把上次那場（或預設活動）的資料抓好 */
+  function prefetch() {
+    var saved = '', tok = S.token;
+    try { saved = sessionStorage.getItem(EV_KEY) || ''; } catch (e) { /* 略過 */ }
+    var grab = function (ev) { if (ev && S.token === tok && !S.data[ev + '|data']) loadKind(ev, 'data').catch(function () { /* 進頁面時會再讀 */ }); };
+    if (saved) grab(saved);
+    else needEvents().then(function () { grab(pickEvent()); }).catch(function () { /* 略過 */ });
   }
   function go(view) {
     if (ADMIN_VIEWS.indexOf(view) >= 0 && !isAdmin()) view = 'events';
@@ -504,13 +513,14 @@
     var gen = S.gen;
     $('evRefresh').onclick = function () { renderEvents(true); };
     if (isAdmin()) { $('evCreate').onclick = createEvent; $('evRegister').onclick = registerEvent; }
-    api('a.events', { fresh: !!fresh }).then(function (d) {
+    if (S.events) drawEvents();
+    var b0 = $('evRefresh'); b0.disabled = true; b0.textContent = '更新中…';
+    loadEvents(fresh).then(function (d) {
       if (gen !== S.gen) return;
-      if (!d.ok) throw new Error(d.error);
-      S.events = d.events;
+      b0.disabled = false; b0.textContent = '重新整理';
       if (d.me) S.me = d.me;
       drawEvents();
-    }).catch(function (e) { var box = $('evCard'); if (!e.quiet && box && gen === S.gen) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+    }).catch(function (e) { var box = $('evCard'); if (e.quiet || !box || gen !== S.gen) return; b0.disabled = false; b0.textContent = '重新整理'; if (S.events) toast('更新失敗：' + e.message, true); else box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
   }
   function drawEvents() {
     var box = $('evCard');
@@ -551,7 +561,7 @@
         return api('a.eventCreate', { name: name }).then(function (d) {
           if (!d.ok) return d.error;
           toast('已建立 ' + d.event.code + ' ' + d.event.name);
-          renderEvents(true);
+          delete S.wait.events; renderEvents();
           return true;
         });
       },
@@ -567,7 +577,7 @@
         return api('a.eventRegister', { sheet: sheet, name: $('dRName').value.trim() }).then(function (d) {
           if (!d.ok) return d.error;
           toast('已登記 ' + d.event.code + ' ' + d.event.name);
-          renderEvents(true);
+          delete S.wait.events; renderEvents();
           return true;
         });
       },
@@ -580,7 +590,7 @@
       if (!d.ok) throw new Error(d.error);
       (S.events || []).forEach(function (e, i) { if (e.code === code) S.events[i] = d.event; });
       drawEvents();
-      delete S.data[code];
+      forget(code);
       toast('已套用 ' + code + ' 的名單變更（目前 ' + d.event.people + ' 人），報到台重新登入即可看到');
     }).catch(function (e) { btn.disabled = false; btn.textContent = '套用名單變更'; fail(e); });
   }
@@ -593,7 +603,7 @@
       api('a.eventUpdate', { ev: code, disabled: dis }).then(function (d) {
         if (!d.ok) throw new Error(d.error);
         toast(dis ? '已停用' : '已啟用');
-        renderEvents(true);
+        delete S.wait.events; renderEvents();
       }).catch(fail);
     });
   }
@@ -602,7 +612,7 @@
   var VIEWS = { status: '報到狀況', roster: '義工名單', diff: '差異清單', meals: '用餐', settings: '活動設定', logs: '紀錄' };
   var ADMIN_VIEWS = ['settings', 'logs', 'accounts'];
   var EV_KEY = 'vc2:admin:ev';
-  var DATA_FRESH_MS = 60000;   // 切換頁面時，超過這個時間就重新讀取
+  var DATA_FRESH_MS = 20000;   // 切換頁面時，手上的資料超過這個時間就在背景更新
   var PAGE_ROWS = 200;
   /* 篩選條件：換活動就重設；換頁面時保留 */
   function newFilter() { return { day: null, group: '', open: {}, q: '', B: '', F: '', rday: '', st: '', max: PAGE_ROWS }; }
@@ -620,35 +630,62 @@
     S.ev = code;
     try { sessionStorage.setItem(EV_KEY, code); } catch (e) { /* 略過 */ }
   }
+  /* 讀過的資料留在這個分頁的記憶體：換頁先顯示手上的，再在背景更新 */
+  var KIND = { settings: 'settings', logs: 'logs' };   // 其他查看頁共用 data
+  function loadKind(ev, kind, force) {
+    var key = ev + '|' + kind;
+    if (S.wait[key] && !force) return S.wait[key];
+    var t0 = Date.now();
+    var p = api('a.' + kind, { ev: ev }).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      if (S.wait[key] === p) { S.data[key] = { at: Date.now(), d: d, sec: (Date.now() - t0) / 1000 }; delete S.wait[key]; }
+      return d;
+    });
+    p.catch(function () { if (S.wait[key] === p) delete S.wait[key]; });
+    S.wait[key] = p;
+    return p;
+  }
+  function forget(ev) { ['data', 'settings', 'logs'].forEach(function (k) { delete S.data[ev + '|' + k]; delete S.wait[ev + '|' + k]; }); }
+  function sameData(a, b) { var f = function (k, v) { return k === 'now' || k === 'ms' ? undefined : v; }; return JSON.stringify(a, f) === JSON.stringify(b, f); }
   function renderData(force) {
-    var gen = ++S.gen;
-    var view = S.view;
-    $('main').innerHTML = '<div class="ph"><h1>' + VIEWS[view] + '</h1><select id="evPick" class="t" style="width:auto;max-width:100%" aria-label="選擇活動"><option>讀取中…</option></select><span id="evSt"></span><span class="sp"></span><span class="sub" id="dataAt"></span><button class="btn" id="dataRefresh">重新整理</button></div>' +
+    var gen = ++S.gen, view = S.view, kind = KIND[view] || 'data';
+    S.live = null;
+    $('main').innerHTML = '<div class="ph"><h1>' + VIEWS[view] + '</h1><select id="evPick" class="t" style="width:auto;max-width:100%" aria-label="選擇活動"><option>讀取中…</option></select><span id="evSt"></span><span class="sp"></span><span class="sub" id="dataAt" role="status"></span><button class="btn" id="dataRefresh">重新整理</button></div>' +
       '<div id="dataBox"><div class="card"><div class="loading">讀取中…</div></div></div>';
     $('dataRefresh').onclick = function () { leave(function () { renderData(true); }); };
-    var box = $('dataBox');
-    needEvents().then(function () {
-      if (gen !== S.gen) return null;
+    var box = $('dataBox'), shown = null;
+    var stamp = function (busy) {
+      var c = S.data[S.ev + '|' + kind];
+      $('dataAt').textContent = busy ? (c ? '更新中…' : '') : c ? '資料時間 ' + c.d.now.slice(11) : '';
+      $('dataAt').title = c ? '讀取 ' + c.sec.toFixed(1) + ' 秒（後端 ' + ((c.d.ms || 0) / 1000).toFixed(1) + ' 秒）' : '';
+      $('dataRefresh').disabled = !!busy;
+    };
+    var draw = function (d) {
+      $('evSt').innerHTML = statusPill(d.status);
+      if (shown && sameData(shown, d)) { shown = d; return; }
+      if (shown && view === 'settings' && S.dirty) { if (shown.rev !== d.rev) toast('設定剛剛被別人改過，儲存前請先重新整理', true); return; }
+      if (shown && S.live) S.live(d);
+      else ({ status: drawStatus, roster: drawRoster, diff: drawDiff, meals: drawMeals, settings: drawSettings, logs: drawLogs })[view](d);
+      shown = d;
+    };
+    var start = function () {
       setEv(pickEvent());
       var list = S.events.filter(function (e) { return !e.disabled; });
-      if (!S.ev) { $('evPick').hidden = true; box.innerHTML = '<div class="card"><div class="empty">' + (isAdmin() ? '還沒有可以查看的活動。' : '你目前沒有任何活動的權限，可以到「我的帳號」申請。') + '</div></div>'; return null; }
+      if (!S.ev) { $('evPick').hidden = true; box.innerHTML = '<div class="card"><div class="empty">' + (isAdmin() ? '還沒有可以查看的活動。' : '你目前沒有任何活動的權限，可以到「我的帳號」申請。') + '</div></div>'; return; }
       $('evPick').innerHTML = list.map(function (e) { return '<option value="' + esc(e.code) + '"' + (e.code === S.ev ? ' selected' : '') + '>' + esc(e.name + '（' + e.code + '）') + '</option>'; }).join('');
       $('evPick').onchange = function () { leave(function () { setEv($('evPick').value); renderData(); }); };
-      var own = { settings: 'a.settings', logs: 'a.logs' }[view];
-      if (own) return api(own, { ev: S.ev }).then(function (d) { if (!d.ok) throw new Error(d.error); return d; });
-      var c = S.data[S.ev];
-      if (c && !force && Date.now() - c.at < DATA_FRESH_MS) return c.d;
-      return api('a.data', { ev: S.ev }).then(function (d) {
-        if (!d.ok) throw new Error(d.error);
-        S.data[d.ev] = { at: Date.now(), d: d };
-        return d;
+      var c = S.data[S.ev + '|' + kind];
+      if (c) draw(c.d);
+      if (c && !force && Date.now() - c.at < DATA_FRESH_MS) { stamp(false); return; }
+      stamp(true);
+      loadKind(S.ev, kind, force).then(function (d) { if (gen !== S.gen) return; draw(d); stamp(false); }).catch(function (e) {
+        if (e.quiet || gen !== S.gen) return;
+        stamp(false);
+        if (shown) toast('更新失敗：' + e.message, true); else box.innerHTML = '<div class="card"><div class="empty">' + esc(e.message) + '</div></div>';
       });
-    }).then(function (d) {
-      if (!d || gen !== S.gen) return;
-      $('evSt').innerHTML = statusPill(d.status);
-      $('dataAt').textContent = '資料時間 ' + d.now.slice(11);
-      ({ status: drawStatus, roster: drawRoster, diff: drawDiff, meals: drawMeals, settings: drawSettings, logs: drawLogs })[view](d);
-    }).catch(function (e) { if (!e.quiet && gen === S.gen) box.innerHTML = '<div class="card"><div class="empty">' + esc(e.message) + '</div></div>'; });
+    };
+    if (S.events) { start(); return; }
+    needEvents().then(function () { if (gen === S.gen) start(); }).catch(function (e) { if (!e.quiet && gen === S.gen) box.innerHTML = '<div class="card"><div class="empty">' + esc(e.message) + '</div></div>'; });
   }
   function scopeNote(d) { return d.groups ? '<p class="hint scope">你的權限範圍：' + esc(d.groups.join('、')) + '</p>' : ''; }
   function grp(x) { return esc(x.B) + (x.F ? '<div class="sub">' + esc(x.F) + '</div>' : ''); }
@@ -768,6 +805,7 @@
     $('expCur').onclick = function () { exportXlsx(this, d, 'people', list, list.length === d.people.length ? '全部名單' : '篩選結果'); };
     $('expAll').onclick = function () { exportXlsx(this, d, 'people', null, '全部名單'); };
     fnOpts(); draw();
+    S.live = function (nd) { d = nd; draw(); };
   }
 
   /* 差異清單：日期不符、現場新增 */
@@ -886,7 +924,10 @@
   }
   /* 設定或狀態改過：清單和其他頁面的資料都要重讀 */
   function settingsDone(r) {
-    delete S.data[r.ev]; S.events = null;
+    forget(r.ev);
+    S.data[r.ev + '|settings'] = { at: Date.now(), d: r, sec: 0 };
+    var e = eventByCode(r.ev);
+    if (e) { e.name = r.v.name; e.status = r.status; e.mode = r.v.mode; e.start = r.v.days.length ? r.v.days[0].date : ''; e.end = r.v.days.length ? r.v.days[r.v.days.length - 1].date : ''; }
     $('evSt').innerHTML = statusPill(r.status);
     var o = $('evPick').options[$('evPick').selectedIndex]; if (o) o.textContent = r.v.name + '（' + r.ev + '）';
     drawSettings(r);
@@ -956,6 +997,7 @@
     $('lq').oninput = function () { f.q = $('lq').value; f.max = 100; draw(); };
     if ($('lall')) $('lall').onchange = function () { f.all = !!$('lall').value; drawLogs(d); };
     draw();
+    S.live = function (nd) { d = nd; $('dataBox').querySelector('[data-tab=err]').textContent = '錯誤紀錄（' + d.err.length + '）'; draw(); };
   }
 
   /* ---------- 下載 Excel（內容由後端產生：不含手機、依權限、留操作紀錄） ---------- */
@@ -1055,9 +1097,20 @@
       b.textContent = d.list.length; b.hidden = !d.list.length;
     }).catch(function () { /* 略過 */ });
   }
+  function loadEvents(fresh) {
+    if (S.wait.events && !fresh) return S.wait.events;
+    var p = api('a.events', { fresh: !!fresh }).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      if (S.wait.events === p) { S.events = d.events; delete S.wait.events; }
+      return d;
+    });
+    p.catch(function () { if (S.wait.events === p) delete S.wait.events; });
+    S.wait.events = p;
+    return p;
+  }
   function needEvents() {
     if (S.events) return Promise.resolve(S.events);
-    return api('a.events').then(function (d) { if (!d.ok) throw new Error(d.error); S.events = d.events; return d.events; });
+    return loadEvents().then(function (d) { return d.events; });
   }
   function renderAccounts() {
     var main = $('main');
@@ -1066,6 +1119,7 @@
       '<div class="card"><h2>所有帳號</h2><div id="accBox"><div class="loading">讀取中…</div></div></div>';
     var gen = S.gen;
     $('accRefresh').onclick = renderAccounts;
+    if (S.accounts && S.events) { drawPending(); drawAccounts(); }
     Promise.all([needEvents(), refreshPending(), api('a.accounts')]).then(function (r) {
       if (gen !== S.gen || !$('accBox')) return;
       var d = r[2];
