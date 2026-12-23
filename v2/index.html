@@ -54,6 +54,10 @@
   .login { min-height: 100vh; min-height: 100dvh; }
   .login-head { background: var(--acc); color: var(--onacc); border-bottom: 4px solid var(--c2); padding: calc(48px + env(safe-area-inset-top)) 0 56px; }
   .login-head { position: relative; }
+  .evline { padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  .evname { font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--acc); overflow-wrap: anywhere; }
+  .evname.bad { font-size: 16px; color: var(--bad); }
+  .evcode { font-size: 13px; color: var(--mute); }
   .adminlink { position: absolute; right: 16px; top: calc(14px + env(safe-area-inset-top)); color: var(--onacc); font-size: 14px; text-decoration: none; padding: 6px 12px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; opacity: .9; }
   .adminlink:hover { opacity: 1; background: rgba(255,255,255,.12); }
   .login-head .wrap { padding-bottom: 0; }
@@ -263,7 +267,7 @@
   <div class="wrap">
     <div class="box">
       <div id="inAppGuide" class="browser-guide" hidden>你正在 App 內建的瀏覽器裡，相機可能打不開。請點右上角選單，選「用瀏覽器開啟」（iPhone 用 Safari，Android 用 Chrome）。</div>
-      <div id="evLine" class="hint" style="margin:0 0 4px">活動代碼 <b id="evCode"></b></div>
+      <div id="evLine" class="evline"><div id="evName" class="evname" hidden></div><div class="evcode">活動代碼 <b id="evCode"></b></div></div>
       <div class="frow"><label class="f" for="inOp">操作人姓名</label><button id="btnClearOp" class="clearop" type="button" hidden>不是你？清除姓名</button></div>
       <input id="inOp" class="t" type="text" autocomplete="name" maxlength="30" placeholder="例如：王小明">
       <label class="f" for="inPass">通行碼</label>
@@ -434,7 +438,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.0.2';
+  var VERSION = '2.0.3';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var TMP_RE = /^TMP-\d+$/;
@@ -1649,6 +1653,25 @@
   }
 
   /* ---------- 登入／登出 ---------- */
+  /* 登入前就顯示活動名稱，讓現場人員確認開對連結。查不到或沒網路時只顯示代碼，不影響登入 */
+  function setEvName(name, bad) {
+    var el = $('evName');
+    el.textContent = name || ''; el.hidden = !name;
+    el.className = 'evname' + (bad ? ' bad' : '');
+  }
+  function loadEvName() {
+    if (!EV || !validApi(API_URL)) return;
+    var key = 'vc2:evname:' + EV;
+    setEvName(store.get(key, ''));
+    fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'info', ev: EV }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok && d.name) {
+          store.set(key, d.name); setEvName(d.name);
+          if (!$('viewLogin').hidden) document.title = d.name + '｜報到';
+        } else if (d.code === 'NO_EVENT') setEvName(d.error, true);
+      }).catch(function () { /* 只顯示代碼 */ });
+  }
   function showLogin(msg) {
     $('viewMain').hidden = true; $('viewLogin').hidden = false;
     $('evCode').textContent = EV || '（缺少）';
@@ -1857,6 +1880,7 @@
     bindUI();
     /* 名單只放在記憶體：每次打開網頁都要重新登入 */
     showLogin();
+    loadEvName();
 
     window.addEventListener('popstate', onBack);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkIdle(); keepAwake(); } });
