@@ -107,6 +107,7 @@
   .scanbtn { width: 100%; height: 92px; border: 0; border-radius: 20px; background: var(--acc); color: var(--onacc); font-size: 23px; font-weight: 800; letter-spacing: .08em; display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 8px 20px -12px rgba(29,86,79,.8); }
   .scanbtn:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
   .scanbtn svg { width: 36px; height: 36px; }
+  .findrow .lab { display: none; }
   .searchbox { position: relative; margin-top: 14px; }
   .searchbox::before { content: ""; position: absolute; left: 16px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); pointer-events: none;
     background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2345534e' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E"); }
@@ -141,16 +142,27 @@
   .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(22,34,30,.55); display: flex; align-items: flex-end; justify-content: center; }
   .sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--card); border-radius: 22px 22px 0 0; padding: 22px 18px calc(20px + env(safe-area-inset-bottom)); position: relative; }
   .sheet::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: -10px auto 14px; }
+  .special, .idle, #countBig { display: none; }
   .overlay:not([hidden]) .sheet { animation: sheetUp .22s ease-out; }
   @keyframes sheetUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
   .sheet h3 { margin: 0 0 10px; font-size: 24px; font-family: var(--f-title); font-weight: 400; font-synthesis: none; }
   .sheet .close { float: right; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--soft); font-size: 26px; line-height: 1; color: var(--mute); margin: -8px -4px 0 8px; }
-  .pcard .nm { font-family: var(--f-title); font-weight: 400; font-synthesis: none; font-size: 36px; line-height: 1.25; }
-  .pcard .nm .tag { font-family: var(--f-body); vertical-align: 8px; }
-  .pcard .grid { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 14px 0; font-size: 17px; border-top: 1px solid var(--line); }
-  .pcard .grid dt, .pcard .grid dd { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .pcard .grid dt { color: var(--mute); padding-right: 18px; }
-  .pcard .grid dd { margin: 0; font-weight: 700; word-break: break-all; }
+  /* 人員卡片：姓名、組別、寢室放大，其他縮小 */
+  .pcard .nm { font-family: var(--f-title); font-weight: 400; font-synthesis: none; font-size: 54px; line-height: 1.15; overflow-wrap: anywhere; }
+  .pcard .nm.long { font-size: 38px; }
+  .pcard .big { font-size: 25px; font-weight: 700; line-height: 1.35; margin-top: 8px; }
+  .pcard .fn { font-size: 21px; line-height: 1.4; }
+  .pcard .room { margin-top: 16px; background: var(--soft); color: #123a35; border-radius: 14px; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; font-size: 21px; }
+  .pcard .room b { font-size: 46px; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+  .pcard .room b.long { font-size: 28px; }
+  .pcard .reg { margin: 14px 0 0; font-size: 20px; font-weight: 700; }
+  .pcard .ids { margin: 2px 0 0; font-size: 17px; color: var(--mute); }
+  .pcard .banner { font-size: 18px; margin: 14px 0 0; }
+  .pcard .actions .btn { flex: 1; height: 68px; }
+  .pcard .actions .btn.primary { flex: 2; font-size: 25px; }
+  .more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .more .btn { flex: 1; height: 48px; padding: 0 8px; font-size: 17px; border: 1.5px solid #9fb0a8; white-space: nowrap; }
+  .key, .cam-w { display: none; }
   .actions { display: flex; gap: 10px; margin-top: 16px; }
   .actions .btn { flex: 1; height: 60px; font-size: 18px; }
 
@@ -234,7 +246,7 @@
   .mc[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
   .mc.changed { box-shadow: 0 0 0 3px var(--c2); }
   .mc .late { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-weight: 700; white-space: nowrap; }
-  .mna { color: var(--line); font-size: 20px; }
+  .mna { color: #5c6a65; font-size: 15px; }
   .legend { font-size: 14px; color: var(--mute); margin-top: 14px; line-height: 1.7; }
   .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
 
@@ -247,6 +259,63 @@
   #dlgMsg { font-size: 18px; line-height: 1.6; white-space: pre-line; }
   #dlgInput { margin-top: 12px; font-size: 15px; }
   .btn.danger-fill { background: var(--bad); border-color: var(--bad); color: var(--onacc); }
+
+  /* 電腦（接條碼掃描槍）：左邊報到、右邊人數與最近報到；卡片和結果直接顯示在畫面中間 */
+  @media (min-width: 1000px) {
+    #viewMain { min-height: 100vh; display: flex; flex-direction: column; }
+    header.top { padding: 10px 32px; display: flex; align-items: center; gap: 20px; }
+    header.top .row { max-width: none; flex: 1; min-width: 0; margin: 0; } .drill { max-width: none; margin: 0; order: -1; white-space: nowrap; }
+    .cam-p { display: none; } .cam-w { display: inline; }
+    header.top h1 { font-size: 27px; }
+    .iconbtn { font-size: 17px; } .pill { font-size: 15px; }
+    #viewMain > .wrap { max-width: 1500px; width: 100%; flex: 1; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 390px; grid-template-rows: auto 1fr; }
+    .a-main { grid-column: 1; grid-row: 1 / 3; padding: 22px 32px 28px; display: flex; flex-direction: column; }
+    .a-count { grid-column: 2; grid-row: 1; padding: 18px 28px 0; background: var(--card); border-left: 1px solid var(--line); }
+    .a-recent { grid-column: 2; grid-row: 2; padding: 0 28px 28px; background: var(--card); border-left: 1px solid var(--line); min-width: 0; }
+    .opline { font-size: 16px; margin: 0 0 6px; } #countLine { display: none; }
+    #countBig { display: block; margin: 0; font-size: 19px; } #countBig b { font-size: 50px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .progress { height: 12px; border-radius: 6px; margin: 8px 0 0; background: var(--line); } .progress i { border-radius: 6px; }
+    h2.sec { font-size: 19px; color: var(--ink); margin: 26px 0 0; } h2.sec::after { display: none; }
+    .a-recent .list { border: 0; border-radius: 0; background: none; } .a-recent .item { padding: 11px 0; background: none; }
+    .a-recent .item .meta { font-size: 15px; white-space: normal; }
+    .findrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+    .findrow .lab { display: block; grid-column: 1 / 3; font-size: 19px; font-weight: 700; }
+    .searchbox { margin: 0; grid-row: 2; } .searchbox input { height: 68px; font-size: 26px; border: 3px solid var(--acc); border-radius: 12px; }
+    .searchbox .clear { top: 12px; }
+    .scanbtn { width: auto; height: 68px; padding: 0 18px; border-radius: 12px; font-size: 17px; letter-spacing: 0; gap: 8px; background: var(--card); color: var(--acc); border: 2px solid #9fb0a8; box-shadow: none; grid-row: 2; grid-column: 2; }
+    .scanbtn svg { width: 24px; height: 24px; }
+    #results .list { max-height: 52vh; overflow: auto; }
+    .idle { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 300px; margin-top: 18px; border: 2px dashed #9fb0a8; border-radius: 16px; font-size: 23px; color: var(--mute); text-align: center; }
+    .special { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; font-size: 18px; font-weight: 700; }
+    .special .btn { height: 50px; font-size: 18px; border: 1px solid #9fb0a8; }
+    /* 對話框置中 */
+    .overlay { align-items: center; } .sheet { border-radius: 22px; padding: 28px 28px 24px; } .sheet::before { display: none; }
+    /* 卡片與結果：放在頁面裡，不蓋住畫面 */
+    #cardOverlay, #resultOverlay { position: static; background: none; z-index: auto; flex: 1; margin-top: 18px; align-items: stretch; min-height: 370px; }
+    #cardOverlay .sheet, #resultOverlay .sheet { max-width: none; max-height: none; border: 1px solid var(--line); border-radius: 16px; padding: 26px 32px; display: flex; flex-direction: column; animation: none; }
+    #cardOverlay .close, #cardMore { display: none; }
+    #cardOverlay .actions, #resultOverlay .actions { margin-top: auto; padding-top: 20px; }
+    #cardOverlay .actions .btn { flex: none; width: 200px; height: 76px; font-size: 20px; } #cardOverlay .actions .btn.primary { flex: 1; width: auto; font-size: 28px; }
+    #cardBody { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 28px; }
+    #cardBody > * { grid-column: 1; }
+    .pcard .nm { font-size: 84px; line-height: 1.1; } .pcard .nm.long { font-size: 56px; }
+    .pcard .big { font-size: 31px; } .pcard .fn { font-size: 25px; } .pcard .reg { font-size: 23px; } .pcard .ids { font-size: 18px; }
+    #cardBody .room { grid-column: 2; grid-row: 1 / 7; align-self: start; margin: 0; min-width: 230px; max-width: 320px; min-height: 180px; flex-direction: column; justify-content: center; gap: 0; font-size: 23px; }
+    #cardBody .room b { font-size: 76px; text-align: center; } #cardBody .room b.long { font-size: 38px; }
+    #resultBody .result { display: grid; grid-template-columns: auto 1fr; column-gap: 28px; text-align: left; align-items: center; } .result .icon { margin: 0; } .result .nm { font-size: 72px; }
+    .result .say, .result .warnline { grid-column: 1 / 3; } .result .say { font-size: 25px; }
+    #resultOverlay .actions .btn { flex: none; min-width: 260px; }
+    .key { display: inline; }
+  }
+  /* 筆電：瀏覽器扣掉網址列後高度不多，字縮小一級，整頁不用捲動 */
+  @media (min-width: 1000px) and (max-height: 720px) {
+    .a-main { padding: 14px 32px 16px; } .findrow { gap: 8px 12px; } .searchbox input, .scanbtn { height: 60px; } .searchbox .clear { top: 8px; }
+    #cardOverlay, #resultOverlay { min-height: 310px; margin-top: 12px; } #cardOverlay .sheet, #resultOverlay .sheet { padding: 18px 28px; } .idle, .special { margin-top: 12px; }
+    .pcard .nm { font-size: 66px; } .pcard .nm.long { font-size: 46px; } .pcard .big { font-size: 27px; margin-top: 4px; } .pcard .fn { font-size: 21px; } .pcard .reg { font-size: 20px; margin-top: 8px; } .pcard .ids { font-size: 17px; }
+    .pcard .banner { margin-top: 8px; padding: 8px 14px; }
+    #cardBody .room { min-height: 140px; } #cardBody .room b { font-size: 62px; }
+    #cardOverlay .actions, #resultOverlay .actions { padding-top: 12px; } #cardOverlay .actions .btn { height: 64px; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -297,35 +366,38 @@
     </div>
   </header>
   <div class="wrap">
+    <div class="a-count">
     <div class="opline"><span>操作人 <b id="opName"></b><span id="modeTag" class="modetag"></span></span><span id="countLine"></span></div>
+      <p id="countBig"></p>
     <div id="progWrap" class="progress" aria-hidden="true"><i id="progFill"></i></div>
+    </div>
+    <div class="a-main">
     <div id="unsentBanner" class="banner err" hidden></div>
     <div id="openBanner" class="banner warn" hidden></div>
     <div id="errBanner" class="banner err" hidden></div>
     <details id="warnBanner" class="banner warn" hidden><summary></summary><ul></ul></details>
 
+    <div class="findrow">
+    <label class="lab" for="inSearch">掃描條碼，或輸入姓名、手機末 3 碼</label>
     <button id="btnScan" class="scanbtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16.5 8v8"/></svg>
-      掃描條碼
+      <span class="cam-p">掃描條碼</span><span class="cam-w">用相機掃</span>
     </button>
     <div class="searchbox">
       <input id="inSearch" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="characters" placeholder="輸入學代、姓名或手機末 3 碼">
       <button id="btnClear" class="clear" aria-label="清除" hidden>×</button>
     </div>
+    </div>
     <div id="results"></div>
-
-    <h2 class="sec">這支手機最近報到</h2>
-    <div id="recent"></div>
-  </div>
-</section>
-
+    <div id="idle" class="idle">請掃描條碼</div>
 <!-- 人員卡片 -->
 <div id="cardOverlay" class="overlay" hidden>
   <div class="sheet pcard">
     <button class="close" data-close="cardOverlay" aria-label="關閉">×</button>
     <div id="cardBody"></div>
+    <div id="cardMore" class="more"></div>
     <div class="actions">
-      <button class="btn" data-close="cardOverlay">取消</button>
+      <button class="btn" data-close="cardOverlay">取消<span class="key">（Esc）</span></button>
       <button id="btnDoCheckin" class="btn primary">報到</button>
     </div>
   </div>
@@ -337,12 +409,21 @@
     <div id="resultBody"></div>
     <div id="resultState" class="sendstate"></div>
     <div class="actions">
-      <button id="btnResultDone" class="btn">完成</button>
+      <button id="btnResultDone" class="btn">完成<span class="key">（按 Enter）</span></button>
       <button id="btnResultScan" class="btn primary">繼續掃描</button>
       <button id="btnResultMeal" class="btn primary" hidden>填寫用餐</button>
     </div>
   </div>
 </div>
+
+    <div class="special" id="special"><span>特殊需求</span><button class="btn" data-sp="walkin">名單上沒有的人</button><button class="btn" data-sp="meal">修改用餐</button><button class="btn" data-sp="room">換寢室</button><button class="btn" data-sp="undo">撤銷報到</button></div>
+    </div>
+    <div class="a-recent">
+    <h2 class="sec">最近報到（這台裝置）</h2>
+    <div id="recent"></div>
+    </div>
+  </div>
+</section>
 
 <!-- 現場新增 -->
 <div id="walkinOverlay" class="overlay" hidden>
@@ -366,12 +447,29 @@
   </div>
 </div>
 
-<!-- 用餐表（自行模式） -->
+<!-- 換寢室 -->
+<div id="roomOverlay" class="overlay" hidden>
+  <div class="sheet">
+    <button class="close" data-close="roomOverlay" aria-label="關閉">×</button>
+    <h3 id="roomTitle">換寢室</h3>
+    <p id="roomNow" style="margin:0;font-size:19px"></p>
+    <label class="f" for="rNew">新的寢室</label>
+    <input id="rNew" class="t" maxlength="20" autocomplete="off" style="font-size:24px;height:64px">
+    <p id="roomHint" class="hint" style="min-height:24px;font-size:17px"></p>
+    <div id="roomMsg" class="msg err" hidden></div>
+    <div class="actions">
+      <button class="btn" data-close="roomOverlay">取消</button>
+      <button id="btnRoomSubmit" class="btn primary">更換寢室</button>
+    </div>
+  </div>
+</div>
+
+<!-- 用餐表 -->
 <div id="mealOverlay" class="overlay" hidden>
   <div class="sheet">
     <button class="close" data-close="mealOverlay" aria-label="關閉">×</button>
     <h3 id="mealTitle">用餐</h3>
-    <p class="hint" style="margin-top:-4px">點格子切換：綠色＝要用餐。預設是報名時的登記，有異動再改，可以重複回報，以最後一次為準。</p>
+    <p class="hint" style="margin-top:-4px;font-size:16px">點格子切換。綠色是要用餐，可以重複修改，以最後一次為準。</p>
     <div id="mealBody"></div>
     <div id="mealMsg" class="msg err" hidden></div>
     <div class="actions">
@@ -438,9 +536,10 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.0.5';
+  var VERSION = '2.1.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
+  var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
   var TMP_RE = /^TMP-\d+$/;
   var IDLE_MS = 20 * 60000;      /* 閒置 20 分鐘自動登出 */
   var IDLE_WARN_MS = 19 * 60000; /* 第 19 分鐘先提醒 */
@@ -802,6 +901,7 @@
     if (d.person && !S.byCode[d.person.c]) { S.people.push(d.person); indexPeople(); }
     if (d.c) S.checkins[d.c] = { tm: d.tm, op: d.op };
     updateRecent(q.uid, { st: 'ok', c: d.c });
+    if (q.uid === S.resultUid) S.current = S.byCode[d.c] || null;
   }
   function retryAll() {
     var list = failedOut();
@@ -851,7 +951,7 @@
     var q = String(raw || '').trim();
     var Q = normCode(q);
     if (!q) return { list: [], total: 0 };
-    if (CODE_RE.test(Q) || TMP_RE.test(Q)) return { exact: S.byCode[S.merged[Q] || Q] || null, code: Q, list: [], total: 0 };
+    if (CODE_RE.test(Q) || TMP_RE.test(Q) || AUTO_RE.test(Q)) return { exact: S.byCode[S.merged[Q] || Q] || null, code: Q, list: [], total: 0 };
     var list;
     if (/^\d{3,4}$/.test(Q)) {
       var t3 = Q.slice(-3);
@@ -958,6 +1058,7 @@
     });
     walk += S.outbox.filter(function (q) { return q.type === 'walkin'; }).length;
     $('countLine').textContent = '名單已到 ' + arrived + '／' + total + (walk ? '・現場新增 ' + walk : '');
+    $('countBig').innerHTML = '<b>' + arrived + '</b>　已到，共 ' + total + ' 人' + (walk ? '<br>另有現場新增 ' + walk + ' 人' : '');
     $('progFill').style.width = (total ? Math.min(100, arrived / total * 100) : 0) + '%';
   }
 
@@ -996,13 +1097,16 @@
     var tag = a ? (a.fail ? '<span class="tag err">未送出</span>' : a.pending ? '<span class="tag wait">送出中</span>' : '<span class="tag ok">已報到</span>') : '';
     var walk = p.w ? '<span class="tag walk">現場新增</span> ' : '';
     return '<button class="item" data-code="' + esc(p.c) + '"><div class="main"><div class="nm">' + esc(p.n) + '</div>' +
-      '<div class="meta">' + walk + (xText(p) ? esc(xText(p)) + '・' : '') + esc(p.c) + '・' + esc(p.g) + (p.p3 ? '・末碼 ' + esc(p.p3) : '') + '</div></div>' + tag + '</button>';
+      '<div class="meta">' + walk + (xText(p) ? esc(xText(p)) + '・' : '') + esc(p.c) + '・' + esc(gtext(p.g)) + (p.p3 ? '・末碼 ' + esc(p.p3) : '') + '</div></div>' + tag + '</button>';
   }
 
   function renderResults() {
     var box = $('results'), q = $('inSearch').value;
     $('btnClear').hidden = !q;
-    if (!q.trim()) { box.innerHTML = ''; return; }
+    if (!q.trim()) { box.innerHTML = ''; syncIdle(); return; }
+    $('idle').hidden = true;
+    /* 電腦版：開始查下一位，就把上一位的卡片收起來 */
+    if (isWide()) { ['cardOverlay', 'resultOverlay'].forEach(function (id) { if (!$(id).hidden) { hide(id); S.current = null; S.resultUid = ''; } }); }
     if (isSelf()) { renderSelfResults(box, q); return; }
     var r = search(q);
     if (r.code) {
@@ -1046,7 +1150,7 @@
       var undo = canUndo ? '<button class="undo" data-undo="' + esc(r.uid) + '">撤銷</button>' : '';
       var meal = isSelf() && r.st === 'ok' && r.c ? '<button class="undo" style="border-color:var(--acc);color:var(--acc)" data-meal="' + esc(r.c) + '">用餐</button>' : '';
       return '<div class="item' + (r.st === 'undone' ? ' undone' : '') + '"><div class="main"><div class="nm">' + esc(r.n) + (r.walk ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
-        '<div class="meta">' + esc(r.tm) + (r.x ? '・' + esc(r.x) : '') + '・' + esc(r.c || '待編號') + '・' + esc(r.g) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' +
+        '<div class="meta">' + esc(r.tm) + (r.x ? '・' + esc(r.x) : '') + '・' + esc(r.c || '待編號') + '・' + esc(gtext(r.g)) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' +
         '<div class="side">' + tag + meal + undo + '</div></div>';
     }).join('') + '</div>';
   }
@@ -1058,12 +1162,19 @@
     if (!r) return;
     ask({ title: '撤銷報到', msg: '確定要撤銷「' + r.n + '」的報到嗎？', ok: '撤銷', danger: true }).then(function (yes) { if (yes) undoNow(r, uid); });
   }
+  function afterUndo(r, c, uid) {
+    if (S.current && S.current.c === c && (!$('cardOverlay').hidden || !$('resultOverlay').hidden)) {
+      if (r.walk) { S.current = null; S.resultUid = ''; hide('cardOverlay'); hide('resultOverlay'); settleHistory(); }
+      else openCard(S.byCode[c] || S.current, true);
+    } else if (S.resultUid === uid) closeModal('resultOverlay');
+  }
   function undoNow(r, uid) {
     var q = null;
     S.outbox.forEach(function (x) { if (x.uid === uid) q = x; });
     if (q && q.st === 'fail') {
       dropOut(uid);
       updateRecent(uid, { st: 'undone', msg: '' });
+      afterUndo(r, r.c, uid);
       toast('已撤銷（尚未送出，直接刪除）');
       renderAll();
       return;
@@ -1076,6 +1187,7 @@
       S.find.list.forEach(function (p) { if (p.c === c) delete p.ck; });
       S.logRev = 'stale';
       updateRecent(uid, { st: 'undone', msg: '' });
+      afterUndo(r, c, uid);
       toast('已撤銷「' + r.n + '」的報到');
       renderAll();
     }, function (e) {
@@ -1084,33 +1196,88 @@
   }
 
   /* ---------- 人員卡片與報到 ---------- */
-  function openCard(p) {
-    S.current = p;
-    var a = arrival(p);
-    var html = '<div class="nm">' + esc(p.n) + (p.w ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
-      '<dl class="grid"><dt>學員代號</dt><dd>' + esc(p.c) + '</dd><dt>組別</dt><dd>' + esc(p.g || '—') + '</dd>' +
-      '<dt>報名天數</dt><dd>' + esc(p.w ? '（現場新增）' : daysLabel(p.d)) + '</dd>' +
-      (p.x ? '<dt>' + esc((S.config && S.config.listLabel) || '備註') + '</dt><dd>' + esc(p.x) + '</dd>' : '') +
-      (p.p3 ? '<dt>手機末碼</dt><dd>' + esc(p.p3) + '</dd>' : '') + '</dl>';
-    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(byWho(a)) + (a.fail ? '（這支手機，尚未送出）' : a.pending ? '（這支手機，送出中）' : '') + '</div>';
+  /** 組別顯示：去掉「3.1_」編號 */
+  function gtext(g) { return String(g || '').replace(/^\d+(\.\d+)?_/, '').replace(/_/g, ' '); }
+  function roomKey() { return (S.config && S.config.room) || ''; }
+  function to(s) { return String(s).replace(/–/g, ' 至 '); }
+  function undoable(p) {
+    var r = null;
+    S.recent.forEach(function (x) { if (!r && p && x.c === p.c && (x.st === 'ok' || (x.st === 'fail' && hasOut(x.uid))) && Date.now() - x.ts < undoMs()) r = x; });
+    return r;
+  }
+  function openCard(p, quiet) {
+    cancelAuto(); S.resultUid = ''; hide('resultOverlay');
+    S.current = p; S.cardAt = Date.now();
+    var a = arrival(p), rk = roomKey(), room = rk ? p[rk] : '';
+    var box = rk && !p.w ? ['寢室', room || '未填'] : p.x ? [(S.config && S.config.listLabel) || '備註', p.x] : null;
+    var html = '<div class="nm' + (p.n.length > 5 ? ' long' : '') + '">' + esc(p.n) + '</div>' +
+      '<div class="big">' + esc(p.B || p.g || '未分組') + (p.w ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' + (p.F ? '<div class="fn">' + esc(p.F) + '</div>' : '') +
+      (box ? '<div class="room"><span>' + esc(box[0]) + '</span><b' + (String(box[1]).length > 5 ? ' class="long"' : '') + '>' + esc(box[1]) + '</b></div>' : '') +
+      (p.w ? '' : '<p class="reg">報名 ' + esc(to(daysLabel(p.d))) + '</p>') +
+      '<p class="ids">' + (p.x && box && box[1] !== p.x && rk !== 'x' ? esc(xText(p)) + '　' : '') + esc((TMP_RE.test(p.c) ? '編號 ' : '學代 ') + p.c) + (p.p3 ? '　手機末碼 ' + esc(p.p3) : '') + '</p>';
+    if (a) html += '<div class="banner warn"><b>已經報到過</b><br>' + esc(byWho(a)) + (a.fail ? '（這台裝置，尚未送出）' : a.pending ? '（這台裝置，送出中）' : '') + '</div>';
     $('cardBody').innerHTML = html;
+    $('cardMore').innerHTML = '<button class="btn" data-sp="meal">修改用餐</button>' + (rk && !p.w ? '<button class="btn" data-sp="room">換寢室</button>' : '') + (undoable(p) ? '<button class="btn" data-sp="undo">撤銷報到</button>' : '');
     var b = $('btnDoCheckin');
-    b.dataset.act = '';
-    if (a && isSelf() && !a.pending) {
-      b.disabled = false; b.textContent = '填寫用餐'; b.dataset.act = 'meal';
-    } else {
-      b.disabled = !!a || S.errors.length > 0;
-      b.textContent = a ? '已報到' : '報到';
-    }
-    if (a) sound('already');
+    b.disabled = !!a || S.errors.length > 0;
+    b.innerHTML = a ? '已報到' : '報到<span class="key">（按 Enter）</span>';
+    if (a && !quiet) sound('already');
     openModal('cardOverlay');
-    setTimeout(function () { if (!b.disabled) b.focus(); }, 50);
+    if (isWide()) { $('inSearch').value = ''; renderResults(); focusSearch(); }
+    else setTimeout(function () { if (!b.disabled) b.focus(); }, 50);
+  }
+
+  /* ---------- 特殊需求：用餐、寢室、撤銷（對目前這張卡片的人） ---------- */
+  function special(k) {
+    var p = S.current;
+    unlockAudio();
+    if (k === 'walkin') { openWalkin(''); return; }
+    if (!p) { toast('請先掃描或查詢這位義工', 'warn'); focusSearch(); return; }
+    p = S.byCode[p.c] || p;
+    if (!p.c) { toast('資料還在送出，請稍候', 'warn'); return; }
+    if (k === 'undo') {
+      var r = undoable(p);
+      if (r) doUndo(r.uid);
+      else toast(arrival(p) ? '只能撤銷這台裝置 10 分鐘內的報到，其他請找總管理處理' : p.n + ' 還沒有報到', 'warn', 6000);
+      return;
+    }
+    if (k === 'room' && (!roomKey() || p.w)) { toast(p.w ? '現場新增的人要先由後台加入名單，才能填寢室' : '這場活動的名單沒有「寢室號碼」', 'warn', 6000); return; }
+    cancelAuto(); S.resultUid = ''; hide('resultOverlay'); hide('cardOverlay');
+    S.current = p;
+    if (k === 'meal') openMeal(p); else openRoom(p);
+  }
+  function openRoom(p) {
+    $('roomTitle').textContent = '換寢室・' + p.n;
+    $('roomNow').innerHTML = '目前寢室 <b>' + esc(p[roomKey()] || '未填') + '</b>';
+    $('rNew').value = ''; $('roomHint').textContent = ''; $('roomMsg').hidden = true;
+    $('btnRoomSubmit').disabled = false; $('btnRoomSubmit').textContent = '更換寢室';
+    openModal('roomOverlay');
+    setTimeout(function () { $('rNew').focus(); }, 50);
+  }
+  function roomHint() {
+    var v = nfkc($('rNew').value).trim(), k = roomKey(), n = 0;
+    S.people.forEach(function (x) { if (x !== S.current && !x.w && x[k] === v) n++; });
+    $('roomHint').textContent = !v ? '' : n ? v + ' 目前安排了 ' + n + ' 人' : '名單上還沒有人住 ' + v + '，請確認號碼';
+  }
+  function submitRoom() {
+    var p = S.current, v = nfkc($('rNew').value).trim(), b = $('btnRoomSubmit'), k = roomKey();
+    var err = function (m) { $('roomMsg').textContent = m; $('roomMsg').hidden = false; };
+    if (!p || b.disabled) return;
+    if (!v) return err('請填新的寢室');
+    if (v === (p[k] || '')) return err('和目前的寢室一樣');
+    b.disabled = true; b.textContent = '更換中…'; $('roomMsg').hidden = true;
+    callApi('room', { code: p.c, old: p[k] || '', room: v }).then(function (d) {
+      if (!d.ok) { if (commonFail(d)) return; err(d.error); if (d.code === 'CONFLICT') syncNow(false); return; }
+      [p, S.byCode[p.c]].forEach(function (x) { if (!x) return; x[k] = d.room; if (x.t && '寢室號碼' in x.t) x.t['寢室號碼'] = d.room; });
+      closeModal('roomOverlay');
+      toast(p.n + ' 已換到寢室 ' + d.room);
+      renderAll();
+    }, function (e) { err(e.server ? e.message : '網路異常，沒有更換，請再按一次'); }).then(function () { b.disabled = false; b.textContent = '更換寢室'; });
   }
 
   function doCheckin() {
     var p = S.current;
     if (!p) return;
-    if ($('btnDoCheckin').dataset.act === 'meal') { hide('cardOverlay'); openMeal(p); return; }
     if (S.errors.length) { toast('設定有錯誤，暫停報到', 'err'); return; }
     if (arrival(p)) { openCard(p); return; }
     if (isSelf()) { selfCheckin(p); return; }
@@ -1120,7 +1287,8 @@
     S.recent.unshift({ uid: uid, c: p.c, n: p.n, g: p.g, x: xText(p), tm: hhmm(ts), ts: ts, st: 'pending', walk: !!p.w });
     hide('cardOverlay');
     sound('ok');
-    if (isFast()) { settleHistory(); toast('✓ ' + p.n + ' 已報到'); }
+    if (isWide()) $('inSearch').value = '';
+    if (isFast()) { S.current = null; settleHistory(); toast('✓ ' + p.n + ' 已報到'); focusSearch(); }
     else showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '', uid);
     renderAll();
     sendItem(q);
@@ -1172,6 +1340,7 @@
     openModal('resultOverlay');
     updateResultState();
     if (S.fromScanner && !self) startAutoScan();
+    if (isWide() && !S.fromScanner) { focusSearch(); return; }
     setTimeout(function () { (self && p.c ? $('btnResultMeal') : S.fromScanner ? $('btnResultScan') : $('btnResultDone')).focus(); }, 50);
   }
 
@@ -1226,6 +1395,7 @@
   function resultDone(scanAgain) {
     cancelAuto();
     S.resultUid = '';
+    S.current = null;
     $('inSearch').value = '';
     renderResults();
     if (scanAgain) { hide('resultOverlay'); openScanner(); }
@@ -1234,7 +1404,7 @@
 
   /* ---------- 現場新增 ---------- */
   function openWalkin(code) {
-    hide('cardOverlay');
+    hide('cardOverlay'); hide('resultOverlay'); S.current = null; S.resultUid = '';
     cancelAuto();
     $('toast').hidden = true;
     var q = $('inSearch').value.trim();
@@ -1273,9 +1443,10 @@
     S.outbox.push(q);
     S.recent.unshift({ uid: uid, c: code, n: name, g: group, tm: hhmm(ts), ts: ts, st: 'pending', walk: true });
     hide('walkinOverlay');
+    if (isWide()) settleHistory();
     sound('ok');
     var person = { c: code || '', n: name, g: group, d: [], w: 1, t: { '姓名': name, '組別': group } };
-    if (isFast()) { settleHistory(); toast('✓ ' + name + ' 已新增並報到'); }
+    if (isFast()) { settleHistory(); toast('✓ ' + name + ' 已新增並報到'); focusSearch(); }
     else showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」', uid);
     renderAll();
     sendItem(q);
@@ -1311,7 +1482,8 @@
     openModal('mealOverlay');
     callApi('meal', { code: code }).then(function (d) {
       if (!d.ok) { if (commonFail(d)) return; $('mealBody').innerHTML = '<div class="empty">' + esc(d.error) + '</div>'; return; }
-      if (!d.checked) { $('mealBody').innerHTML = '<div class="empty">請先完成報到，再填寫用餐。</div>'; return; }
+      if (!d.items.length) { $('mealBody').innerHTML = '<div class="empty">這場活動沒有設定用餐。</div>'; return; }
+      if (!S.meal || $('mealOverlay').hidden || S.meal.c !== code) return;
       S.meal.n = d.n; S.meal.c = d.c; S.meal.items = d.items; S.meal.uid = uuid();
       d.items.forEach(function (it) { S.meal.sel[it.k] = it.v; });
       $('mealTitle').textContent = '用餐・' + d.n;
@@ -1334,11 +1506,11 @@
       var row = '', any = false;
       names.forEach(function (n) {
         var k = cell[di + '|' + n], it = k ? byKey[k] : null;
-        if (!it) { row += '<td><span class="mna">—</span></td>'; return; }
+        if (!it) { row += '<td><span class="mna">沒供餐</span></td>'; return; }
         any = true;
         var on = !!M.sel[k];
         row += '<td><button class="mc' + (on !== !!it.v ? ' changed' : '') + '" data-mk="' + esc(k) + '" aria-pressed="' + on + '" aria-label="' + esc(day.label + ' ' + n) + '">' +
-          (on ? '要' : '不要') + (it.late ? '<span class="late">已過截止</span>' : '') + '</button></td>';
+          (on ? '要' : '不用') + (it.late ? '<span class="late">已過截止</span>' : '') + '</button></td>';
       });
       if (any) html += '<tr><th class="day" scope="row">' + esc(day.label) + '</th>' + row + '</tr>';
     });
@@ -1360,7 +1532,6 @@
     callApi('mealset', { code: M.c, uid: M.uid, sel: sel }).then(function (d) {
       if (!d.ok) { if (commonFail(d)) return; var el = $('mealMsg'); el.textContent = d.error; el.hidden = false; return; }
       closeModal('mealOverlay');
-      sound('ok');
       toast('已更新 ' + M.n + ' 的用餐 ' + d.changed + ' 餐' + (d.late ? '（其中 ' + d.late + ' 餐已過截止，標註逾時）' : ''), d.late ? 'warn' : '', 5000);
     }, function (e) {
       var el = $('mealMsg'); el.textContent = e.server ? e.message : '網路異常，沒有送出，請再按一次'; el.hidden = false;
@@ -1596,14 +1767,21 @@
 
   /* ---------- 面板開關 ----------
      面板打開時在瀏覽器歷史加一筆，Android 按返回鍵只會關掉面板，不會離開報到系統。 */
-  function show(id) { $(id).hidden = false; }
-  function hide(id) { $(id).hidden = true; }
-  var MODALS = ['scanOverlay', 'cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay', 'mealOverlay'];
+  function show(id) { $(id).hidden = false; syncIdle(); }
+  function hide(id) { $(id).hidden = true; syncIdle(); }
+  var MODALS = ['scanOverlay', 'cardOverlay', 'resultOverlay', 'walkinOverlay', 'statsOverlay', 'mealOverlay', 'roomOverlay'];
+  var wideMq = window.matchMedia('(min-width: 1000px)');
+  function isWide() { return wideMq.matches; }
+  /** 電腦版：卡片和結果是頁面的一部分，不算蓋上來的面板 */
+  function inline(id) { return isWide() && (id === 'cardOverlay' || id === 'resultOverlay'); }
+  function syncIdle() { $('idle').hidden = !$('cardOverlay').hidden || !$('resultOverlay').hidden || !!$('results').innerHTML; }
+  function focusSearch() { if (isWide() && !anyModal() && $('dlgOverlay').hidden && !$('viewMain').hidden) $('inSearch').focus(); }
   var ignorePop = false;
-  function anyModal() { return MODALS.some(function (id) { return !$(id).hidden; }); }
+  function anyModal() { return MODALS.some(function (id) { return !$(id).hidden && !inline(id); }); }
   function inModalState() { return !!(history.state && history.state.vcModal); }
   function openModal(id) {
     show(id);
+    if (inline(id)) return;
     try {
       if (inModalState()) history.replaceState({ vcModal: id }, '');
       else history.pushState({ vcModal: id }, '');
@@ -1617,7 +1795,15 @@
     if (id === 'scanOverlay') { S.fromScanner = false; stopScanner(); }
     else hide(id);
     if (id === 'resultOverlay') { cancelAuto(); S.resultUid = ''; }
+    /* 從卡片打開的用餐、寢室：關掉後回到那張卡片 */
+    if ((id === 'mealOverlay' || id === 'roomOverlay') && S.current) {
+      if (inline('cardOverlay')) settleHistory();
+      openCard(S.byCode[S.current.c] || S.current, true);
+      return;
+    }
+    if (id === 'cardOverlay') S.current = null;
     settleHistory();
+    focusSearch();
   }
   function onBack() {
     if (ignorePop) { ignorePop = false; return; }
@@ -1626,7 +1812,7 @@
     hide('menu');
     if (!$('scanOverlay').hidden) { S.fromScanner = false; stopScanner(); }
     MODALS.forEach(function (id) { if (id !== 'scanOverlay') hide(id); });
-    S.resultUid = '';
+    S.resultUid = ''; S.current = null;
   }
 
   /* ---------- 螢幕常亮：報到畫面開著時不讓手機自動變暗 ---------- */
@@ -1693,10 +1879,11 @@
   function showMain() {
     $('viewLogin').hidden = true; $('viewMain').hidden = false;
     $('inSearch').value = '';
-    $('inSearch').placeholder = isSelf() ? '輸入姓名、手機末 3 碼或學代' : '輸入學代、姓名或手機末 3 碼';
+    $('inSearch').placeholder = isWide() ? '' : '輸入學代、姓名或手機末 3 碼';
     touch();
     renderAll();
     keepAwake();
+    focusSearch();
     setTimeout(function () { getDetector().catch(function (e) { report('掃描元件', (e && e.message) || String(e)); }); }, 1500);
   }
   /** 結束這次登入：清掉記憶體裡的名單、紀錄、通行碼，回到登入畫面 */
@@ -1754,6 +1941,54 @@
     else manual();
   }
 
+  /* ---------- 條碼掃描槍（像鍵盤一樣快速打出學代，最後按 Enter） ----------
+     看實體按鍵而不看輸入的字，所以電腦停在注音輸入法、或游標不在輸入框，也讀得到。
+     不送 Enter 的掃描槍：打完停 150 毫秒就當作掃完。 */
+  var gun = { buf: '', at: 0, timer: 0, prev: null };
+  function gunCode() { var m = gun.buf.match(/(TW\d{8}|N\d{5})$/); return m ? m[1] : ''; }
+  function onGunKey(e) {
+    if ($('viewMain').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+    var el = e.target, other = el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.id !== 'inSearch';
+    if (other || anyModal() && $('cardOverlay').hidden && $('resultOverlay').hidden || !$('dlgOverlay').hidden) { gun.buf = ''; return; }
+    var now = Date.now(), m = String(e.code || '').match(/^(?:Key([A-Z])|(?:Digit|Numpad)(\d))$/);
+    clearTimeout(gun.timer);
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      var c = now - gun.at < 200 ? gunCode() : '';
+      gun.buf = '';
+      if (c) { e.preventDefault(); e.stopPropagation(); gunScan(c); }
+      else if (!$('cardOverlay').hidden && now - S.cardAt < 400) { e.preventDefault(); e.stopPropagation(); } /* 有些掃描槍會送兩次 Enter */
+      return;
+    }
+    if (!m) { if (!/^Shift/.test(e.code || '')) gun.buf = ''; return; }
+    if (now - gun.at > 90) gun.buf = '';
+    /* 記住開始掃之前，畫面上那張還沒確認的卡片 */
+    if (!gun.buf) gun.prev = S.current && !$('cardOverlay').hidden && !arrival(S.current) ? S.current : null;
+    gun.buf = (gun.buf + (m[1] || m[2])).slice(-24); gun.at = now;
+    if (gunCode()) gun.timer = setTimeout(function () { var c2 = gunCode(); gun.buf = ''; if (c2) gunScan(c2); }, 150);
+  }
+  function gunScan(code) {
+    var prev = gun.prev && !arrival(gun.prev) ? gun.prev : null;
+    gun.prev = null;
+    var inS = $('inSearch');
+    inS.blur(); inS.value = ''; clearTimeout(searchTimer);
+    S.fromScanner = false;
+    setTimeout(function () { if (S.current) inS.value = ''; }, 0); /* 注音輸入法可能晚一步才把字放進來 */
+    if (prev && prev.c === (S.merged[code] || code)) prev = null; /* 同一張又掃一次 */
+    cancelAuto(); S.resultUid = ''; hide('resultOverlay'); hide('cardOverlay'); S.current = null;
+    sound('scan');
+    handleCode(code);
+    /* 上一位的卡片還沒按報到就掃了下一張：提醒，不會自動幫他報到 */
+    if (prev) toast('注意：' + prev.n + ' 還沒有報到', 'warn', 7000);
+    focusSearch();
+  }
+  /** 電腦版按 Enter：確認報到；已報到過的卡片或結果畫面，按 Enter 就收起來 */
+  function enterConfirm(e) {
+    if (e.repeat || anyModal() || !$('dlgOverlay').hidden) return;
+    if (!$('cardOverlay').hidden) {
+      if ($('btnDoCheckin').disabled) closeModal('cardOverlay'); else { unlockAudio(); doCheckin(); }
+    } else if (!$('resultOverlay').hidden && !failedOut().length) resultDone(false);
+  }
+
   /* ---------- 綁定事件 ---------- */
   var searchTimer = 0;
   function onSearchInput() {
@@ -1789,8 +2024,9 @@
     /* 自行模式：一開始打字就顯示「搜尋中」，不用乾等 */
     inS.addEventListener('input', function () { if (isSelf() && findReady(inS.value.trim()) && inS.value.trim() !== S.find.q) $('results').innerHTML = '<div class="empty">搜尋中…</div>'; });
     inS.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter') return;
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; /* 注音選字的 Enter 不算 */
       e.preventDefault();
+      if (isWide() && !inS.value.trim()) { enterConfirm(e); return; }
       S.fromScanner = false;
       clearTimeout(searchTimer);
       if (isSelf()) {
@@ -1820,6 +2056,12 @@
     });
 
     $('btnDoCheckin').addEventListener('click', function () { unlockAudio(); doCheckin(); });
+    document.addEventListener('click', function (e) { var b = e.target.closest('[data-sp]'); if (b) special(b.getAttribute('data-sp')); });
+    $('rNew').addEventListener('input', roomHint);
+    $('rNew').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); submitRoom(); } });
+    $('btnRoomSubmit').addEventListener('click', submitRoom);
+    document.addEventListener('keydown', onGunKey, true);
+    wideMq.addEventListener && wideMq.addEventListener('change', function () { $('inSearch').placeholder = isWide() ? '' : '輸入學代、姓名或手機末 3 碼'; syncIdle(); });
     $('btnResultDone').addEventListener('click', function () { resultDone(false); });
     $('btnResultScan').addEventListener('click', function () { resultDone(true); });
     $('btnResultMeal').addEventListener('click', function () {
@@ -1845,7 +2087,15 @@
     $('dlgOk').addEventListener('click', function () { dlgClose(true); });
     $('dlgCancel').addEventListener('click', function () { dlgClose(false); });
     $('dlgOverlay').addEventListener('click', function (e) { if (e.target === $('dlgOverlay') && !$('dlgCancel').hidden) dlgClose(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dlgResolve) dlgClose(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        if (dlgResolve) { dlgClose(false); return; }
+        if (!$('resultOverlay').hidden && !anyModal()) { resultDone(false); return; }
+        var top = ['roomOverlay', 'mealOverlay', 'walkinOverlay', 'statsOverlay', 'scanOverlay', 'cardOverlay'].filter(function (id) { return !$(id).hidden; })[0];
+        if (top) closeModal(top); else if (isWide() && $('inSearch').value) $('btnClear').click();
+      } else if (e.key === 'Enter' && isWide() && e.target === document.body) { e.preventDefault(); enterConfirm(e); }
+    });
 
     document.addEventListener('click', function (e) {
       var c = e.target.closest('[data-close]');

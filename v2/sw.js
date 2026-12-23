@@ -5,7 +5,7 @@
  * - 後端（Google Apps Script）一律走網路，不快取。
  * 改了這個檔案或 index.html 之後，把 VERSION 改一下，手機會自動換新。
  */
-const VERSION = 'vc2-2.0.5';
+const VERSION = 'vc2-2.1.0';
 const PAGE = ['./', './index.html', './config.js'];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js',
