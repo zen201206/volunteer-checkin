@@ -210,7 +210,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.0.0';
+  var VERSION = '2.0.1';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -222,7 +222,7 @@
   window.addEventListener('unhandledrejection', function (e) { var r = e.reason; showFatal('程式錯誤：' + ((r && r.message) || r)); });
   function showFatal(m) { var el = $('fatal'); el.textContent = m + '（請重新整理頁面）'; el.hidden = false; }
 
-  var S = { token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null };
+  var S = { gen: 0, token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null };
   function isAdmin() { return S.me && S.me.role === ROLE_ADMIN; }
 
   /* ---------- 小工具 ---------- */
@@ -322,6 +322,7 @@
   function go(view) {
     if (view === 'accounts' && !isAdmin()) view = 'events';
     S.view = view;
+    S.gen++;
     Array.prototype.forEach.call(document.querySelectorAll('.side .nav'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === view); });
     if (view === 'events') renderEvents();
     else if (view === 'accounts') renderAccounts();
@@ -412,14 +413,16 @@
       '<button class="btn" id="evRefresh">重新整理</button>' +
       (isAdmin() ? '<button class="btn" id="evRegister">登記既有試算表</button><button class="btn primary" id="evCreate">＋ 新增活動</button>' : '') +
       '</div><div class="card" id="evCard"><div class="loading">讀取中…</div></div>';
+    var gen = S.gen;
     $('evRefresh').onclick = function () { renderEvents(true); };
     if (isAdmin()) { $('evCreate').onclick = createEvent; $('evRegister').onclick = registerEvent; }
     api('a.events', { fresh: !!fresh }).then(function (d) {
+      if (gen !== S.gen) return;
       if (!d.ok) throw new Error(d.error);
       S.events = d.events;
-      S.me = d.me;
+      if (d.me) S.me = d.me;
       drawEvents();
-    }).catch(function (e) { if (!e.quiet) $('evCard').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+    }).catch(function (e) { var box = $('evCard'); if (!e.quiet && box && gen === S.gen) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
   }
   function drawEvents() {
     var box = $('evCard');
@@ -513,17 +516,20 @@
     main.innerHTML = '<div class="ph"><h1>帳號管理</h1><span class="sp"></span><button class="btn" id="accRefresh">重新整理</button></div>' +
       '<div class="card"><h2>待審核</h2><div id="pendBox"><div class="loading">讀取中…</div></div></div>' +
       '<div class="card"><h2>所有帳號</h2><div id="accBox"><div class="loading">讀取中…</div></div></div>';
+    var gen = S.gen;
     $('accRefresh').onclick = renderAccounts;
     Promise.all([needEvents(), refreshPending(), api('a.accounts')]).then(function (r) {
+      if (gen !== S.gen || !$('accBox')) return;
       var d = r[2];
       if (!d.ok) throw new Error(d.error);
       S.accounts = d.list;
       drawPending();
       drawAccounts();
-    }).catch(function (e) { if (!e.quiet) { $('pendBox').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; $('accBox').innerHTML = ''; } });
+    }).catch(function (e) { if (!e.quiet && gen === S.gen && $('pendBox')) { $('pendBox').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; $('accBox').innerHTML = ''; } });
   }
   function drawPending() {
     var box = $('pendBox');
+    if (!box) return;
     if (!S.pending.length) { box.innerHTML = '<div class="empty">沒有待審核的申請</div>'; return; }
     var evs = (S.events || []).filter(function (e) { return !e.disabled; });
     box.innerHTML = S.pending.map(function (a) {
@@ -571,6 +577,7 @@
   }
   function drawAccounts() {
     var box = $('accBox');
+    if (!box) return;
     var list = (S.accounts || []).filter(function (a) { return a.status !== '待審核'; });
     if (!list.length) { box.innerHTML = '<div class="empty">還沒有帳號</div>'; return; }
     var meEmail = S.me.email;
@@ -674,7 +681,9 @@
       }, fail);
     };
     if (me.role !== ROLE_ADMIN) {
+      var gen = S.gen;
       api('a.options').then(function (d) {
+        if (gen !== S.gen || !$('rEv')) return;
         if (!d.ok) throw new Error(d.error);
         S.options = d.events;
         $('rEv').innerHTML = eventOptions(d.events, '');
