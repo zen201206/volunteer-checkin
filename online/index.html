@@ -144,7 +144,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.2.3';
+  var VERSION = '1.2.4';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
@@ -308,15 +308,22 @@
   function addForm() {
     var c = S.info; S.p = null; S.uid = uuid(); S.sel = {};
     var items = c.meals.map(function (m) { return { k: m.k, v: 0 }; });
-    draw('<form class="card" id="fAdd" novalidate><h2>' + esc(S.name) + '</h2><p class="hint">送出後先完成報到，幹部會再確認你的資料。</p><label class="f" for="aBig">大組</label><select id="aBig" class="t"><option value="">請選擇</option>' + c.bigs.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('') + '<option value="其他">不清楚</option></select>' +
+    draw('<form class="card" id="fAdd" novalidate><h2>' + esc(S.name) + '</h2><p class="hint">送出後先完成報到，幹部會再確認你的資料。</p><label class="f" for="aBig">大組</label><select id="aBig" class="t"><option value="">請選擇</option>' + c.bigs.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('') + '<option value="其他">不清楚</option></select><div id="fnBox" hidden><label class="f" for="aFn">功能組</label><select id="aFn" class="t"></select></div>' +
       '<label class="f" for="aPhone">手機</label><input id="aPhone" class="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912345678">' + mealTable(items) + '<div class="bar flow"><div id="msg"></div><button class="btn primary" id="aGo">報到' + (items.length ? '並送出用餐' : '') + '</button><button type="button" class="link" id="back">重新輸入姓名</button></div></form>');
     bindMeals(items);
+    /* 選了大組，才列出它的功能組；不知道的人選「不清楚」，由幹部補 */
+    $('aBig').addEventListener('change', function () {
+      var v = $('aBig').value, b = (c.tree || []).filter(function (x) { return x.B === v; })[0];
+      $('aFn').innerHTML = b ? '<option value="">請選擇</option>' + b.fns.map(function (f) { return '<option value="' + esc(f.g) + '">' + esc(f.F || '大組幹部') + '</option>'; }).join('') + '<option value="?">不清楚</option>' : '';
+      $('fnBox').hidden = !b; $('msg').innerHTML = '';
+    });
     $('back').onclick = function () { home(); };
     $('fAdd').onsubmit = function (e) {
       e.preventDefault();
       if (!$('aBig').value) { $('msg').innerHTML = '<p class="note err">請選擇大組</p>'; return; }
+      if (!$('fnBox').hidden && !$('aFn').value) { $('msg').innerHTML = '<p class="note err">請選擇功能組，不知道就選「不清楚」</p>'; return; }
       if (!/^\+?\d{8,15}$/.test($('aPhone').value.replace(/[\s\-()]/g, ''))) { $('msg').innerHTML = '<p class="note err">請填正確的手機號碼</p>'; return; }
-      send({ add: 1, big: $('aBig').value, phone: $('aPhone').value }, $('aGo'));
+      send({ add: 1, big: $('aBig').value, group: $('fnBox').hidden || $('aFn').value === '?' ? '' : $('aFn').value, phone: $('aPhone').value }, $('aGo'));
     };
   }
 
