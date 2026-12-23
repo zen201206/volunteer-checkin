@@ -152,6 +152,7 @@
   <div class="auth-head"><h1 class="t-title">申請後台帳號</h1><p>送出後由總管理審核，核准時會寄 Email 通知你</p></div>
   <div class="auth-box">
     <h2>申請帳號</h2>
+    <p class="hint" id="orgNote" style="font-size:14px">本系統由北區學制課-學務股管理，有疑問請洽學務股或活動幹部。</p>
     <label class="f" for="aName">姓名</label>
     <input id="aName" class="t" type="text" maxlength="30" autocomplete="name">
     <label class="f" for="aEmail">Email（當作登入帳號）</label>
@@ -216,7 +217,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.0.4';
+  var VERSION = '2.0.5';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
