@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d564f">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap">
+<title>義工報到｜後台</title>
+<style>
+  :root {
+    --bg: #e6ece8; --card: #fbfcfa; --ink: #16221e; --mute: #45534e; --line: #c3cfc8; --soft: #dfe8e3;
+    --acc: #1d564f; --acc-dk: #143f3a; --onacc: #ffffff;
+    --c2: #8a682b; --c3: #2d6176; --c4: #973a33;
+    --ok: #1d6440; --warn: #774f00; --bad: #a02a2a;
+    --ok-bg: #d6e9dc; --warn-bg: #f2e4c4; --bad-bg: #f4dbd8; --c3-bg: #d5e4ea;
+    --f-body: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --f-title: "Iansui", "芫荽", "Klee One", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--c2); outline-offset: 2px; }
+  .t-title { font-family: var(--f-title); font-weight: 400; letter-spacing: .02em; }
+  a { color: var(--acc); }
+
+  /* 按鈕、欄位 */
+  .btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-weight: 600; white-space: nowrap; }
+  .btn:hover { border-color: var(--acc); }
+  .btn.primary { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
+  .btn.primary:hover { background: var(--acc-dk); }
+  .btn.danger { background: var(--bad); border-color: var(--bad); color: var(--onacc); }
+  .btn.sm { height: 32px; padding: 0 10px; font-size: 14px; border-radius: 8px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .linkbtn { border: 0; background: none; color: var(--acc); padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  label.f { display: block; font-size: 14px; color: var(--mute); margin: 14px 0 6px; font-weight: 600; }
+  .t, select.t, textarea.t { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  textarea.t { height: 80px; padding: 8px 12px; resize: vertical; }
+  .hint { font-size: 13px; color: var(--mute); margin: 6px 0 0; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+  .msg.err { background: var(--bad-bg); color: var(--bad); }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 14px; cursor: pointer; }
+  .checks input { margin: 0; }
+
+  /* 登入、申請 */
+  .auth { min-height: 100vh; display: flex; flex-direction: column; }
+  .auth-head { background: var(--acc); color: var(--onacc); border-bottom: 4px solid var(--c2); padding: 48px 24px 64px; text-align: center; }
+  .auth-head h1 { margin: 0; font-size: 40px; line-height: 1.2; }
+  .auth-head p { margin: 8px 0 0; opacity: .85; }
+  .auth-box { width: min(440px, calc(100% - 32px)); margin: -36px auto 40px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 8px 24px 24px; box-shadow: 0 10px 30px -18px rgba(22,34,30,.45); }
+  .auth-box h2 { font-family: var(--f-title); font-weight: 400; font-size: 24px; margin: 16px 0 4px; }
+  .auth-foot { text-align: center; margin-top: 16px; font-size: 14px; }
+  .ver { text-align: center; color: var(--mute); font-size: 13px; }
+
+  /* 主畫面 */
+  .app { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 60px 1fr; min-height: 100vh; }
+  .top { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .top .brand { font-family: var(--f-title); font-size: 22px; color: var(--acc); }
+  .top .sp { flex: 1; }
+  .top .who { font-size: 14px; color: var(--mute); }
+  .top .who b { color: var(--ink); }
+  .side { background: var(--acc); color: var(--onacc); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .side .nav { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 10px 14px; border-radius: 10px; font-size: 16px; }
+  .side .nav:hover { background: rgba(255,255,255,.10); }
+  .side .nav.on { background: rgba(255,255,255,.18); font-weight: 700; box-shadow: inset 3px 0 0 var(--c2); }
+  .side .badge { background: var(--c2); color: #fff; border-radius: 999px; font-size: 12px; padding: 1px 8px; font-weight: 700; }
+  .side .later { margin-top: 18px; padding: 10px 14px; font-size: 13px; opacity: .7; line-height: 1.6; border-top: 1px solid rgba(255,255,255,.2); }
+  main { padding: 24px 28px 60px; min-width: 0; }
+  .ph { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ph h1 { margin: 0; font-family: var(--f-title); font-weight: 400; font-size: 28px; }
+  .ph .sp { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 18px; }
+  .empty { color: var(--mute); padding: 18px 0; text-align: center; }
+  .loading { color: var(--mute); padding: 24px 0; text-align: center; }
+
+  table.tb { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.tb th { text-align: left; color: var(--mute); font-weight: 600; padding: 8px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+  table.tb td { padding: 10px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  table.tb tr:hover td { background: #f3f6f4; }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
+  .nm { font-weight: 700; font-size: 15px; }
+  .sub { color: var(--mute); font-size: 13px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .pill.drill { background: var(--warn-bg); color: var(--warn); }
+  .pill.live { background: var(--ok-bg); color: var(--ok); }
+  .pill.ended, .pill.off { background: var(--soft); color: var(--mute); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.admin { background: var(--c3-bg); color: var(--c3); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; margin: 2px 4px 2px 0; border-radius: 999px; background: var(--soft); font-size: 13px; }
+  .chip button { border: 0; background: none; color: var(--mute); width: 22px; height: 22px; border-radius: 50%; line-height: 1; }
+  .chip button:hover { background: var(--bad-bg); color: var(--bad); }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .app-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #fff; }
+  .app-card .row { display: grid; grid-template-columns: 1fr 1fr 160px; gap: 12px; align-items: start; margin-top: 10px; }
+  .app-card .note { margin-top: 6px; font-size: 14px; background: var(--soft); padding: 6px 10px; border-radius: 8px; }
+
+  /* 對話框 */
+  .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(22,34,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .dlg { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--card); border-radius: 18px; padding: 20px 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
+  .dlg h3 { margin: 0 0 8px; font-size: 20px; }
+  .dlg .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .temp { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; letter-spacing: .08em; background: var(--soft); padding: 10px 14px; border-radius: 10px; text-align: center; margin: 8px 0; user-select: all; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }
+  .toast.err { background: var(--bad); }
+  .fatal { position: fixed; left: 0; right: 0; top: 0; z-index: 99; background: var(--bad); color: #fff; padding: 10px 16px; font-weight: 600; }
+
+  @media (max-width: 820px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+    .top { grid-column: 1; }
+    .side { flex-direction: row; overflow-x: auto; padding: 8px; }
+    .side .nav { width: auto; white-space: nowrap; }
+    .side .later { display: none; }
+    main { padding: 16px; }
+    .app-card .row { grid-template-columns: 1fr; }
+    table.tb .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="fatal" class="fatal" hidden></div>
+
+<!-- 登入 -->
+<section id="vLogin" class="auth" hidden>
+  <div class="auth-head"><h1 class="t-title">義工報到・後台</h1><p>幹部與總管理登入</p></div>
+  <div class="auth-box">
+    <h2>登入</h2>
+    <label class="f" for="lEmail">帳號（Email）</label>
+    <input id="lEmail" class="t" type="email" autocomplete="username">
+    <label class="f" for="lPass">密碼</label>
+    <input id="lPass" class="t" type="password" autocomplete="current-password">
+    <div style="margin-top:18px"><button id="btnLogin" class="btn primary" style="width:100%;height:46px">登入</button></div>
+    <div id="loginMsg" class="msg err" hidden></div>
+    <div class="auth-foot">還沒有帳號？<button class="linkbtn" id="goApply">申請帳號</button>　忘記密碼請洽總管理</div>
+  </div>
+  <p class="ver">v<span class="verText"></span></p>
+</section>
+
+<!-- 申請帳號 -->
+<section id="vApply" class="auth" hidden>
+  <div class="auth-head"><h1 class="t-title">申請後台帳號</h1><p>送出後由總管理審核，核准時會寄 Email 通知你</p></div>
+  <div class="auth-box">
+    <h2>申請帳號</h2>
+    <label class="f" for="aName">姓名</label>
+    <input id="aName" class="t" type="text" maxlength="30" autocomplete="name">
+    <label class="f" for="aEmail">Email（之後用它登入）</label>
+    <input id="aEmail" class="t" type="email" autocomplete="email">
+    <label class="f" for="aPass">設定密碼（至少 8 個字元）</label>
+    <input id="aPass" class="t" type="password" autocomplete="new-password">
+    <label class="f" for="aPass2">再輸入一次密碼</label>
+    <input id="aPass2" class="t" type="password" autocomplete="new-password">
+    <label class="f" for="aEv">想管理的活動</label>
+    <select id="aEv" class="t"><option value="">讀取中…</option></select>
+    <label class="f">大組（可複選）</label>
+    <div id="aGroups" class="checks"><span class="hint">先選活動</span></div>
+    <label class="f" for="aNote">說明（例如：庶務大組組長）</label>
+    <textarea id="aNote" class="t" maxlength="300"></textarea>
+    <div style="margin-top:18px"><button id="btnApply" class="btn primary" style="width:100%;height:46px">送出申請</button></div>
+    <div id="applyMsg" class="msg" hidden></div>
+    <div class="auth-foot"><button class="linkbtn" id="goLogin">回到登入</button></div>
+  </div>
+</section>
+
+<!-- 第一次登入或重設後：必須改密碼 -->
+<section id="vMust" class="auth" hidden>
+  <div class="auth-head"><h1 class="t-title">請設定新密碼</h1><p>你使用的是臨時密碼，改完才能繼續使用</p></div>
+  <div class="auth-box">
+    <h2>設定新密碼</h2>
+    <label class="f" for="mOld">臨時密碼</label>
+    <input id="mOld" class="t" type="password" autocomplete="current-password">
+    <label class="f" for="mNew">新密碼（至少 8 個字元）</label>
+    <input id="mNew" class="t" type="password" autocomplete="new-password">
+    <label class="f" for="mNew2">再輸入一次新密碼</label>
+    <input id="mNew2" class="t" type="password" autocomplete="new-password">
+    <div style="margin-top:18px"><button id="btnMust" class="btn primary" style="width:100%;height:46px">儲存並繼續</button></div>
+    <div id="mustMsg" class="msg err" hidden></div>
+    <div class="auth-foot"><button class="linkbtn" data-logout>登出</button></div>
+  </div>
+</section>
+
+<!-- 主畫面 -->
+<section id="vApp" class="app" hidden>
+  <header class="top">
+    <span class="brand">義工報到・後台</span>
+    <span class="sp"></span>
+    <span class="who"><b id="meName"></b>　<span id="meRole" class="pill"></span></span>
+    <button class="btn sm" data-logout>登出</button>
+  </header>
+  <nav class="side" aria-label="選單">
+    <button class="nav" data-view="events">活動清單</button>
+    <button class="nav" data-view="accounts" data-admin>帳號管理 <span id="pendBadge" class="badge" hidden></span></button>
+    <button class="nav" data-view="mine">我的帳號</button>
+    <div class="later">名單管理、報到狀況、未到名單、用餐、分析：第二、三階段加入</div>
+  </nav>
+  <main id="main"></main>
+</section>
+
+<div id="dlg" class="overlay" hidden role="dialog" aria-modal="true"><div class="dlg" id="dlgBox"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="../v2/config.js"></script>
+<script>
+'use strict';
+/* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
+(function () {
+  var VERSION = '2.0.0';
+  var API_URL = String(window.VC_API || '').trim();
+  var TOKEN_KEY = 'vc2:admin:token';
+  var ROLE_ADMIN = '總管理';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  window.addEventListener('error', function (e) { showFatal('程式錯誤：' + (e.message || e)); });
+  window.addEventListener('unhandledrejection', function (e) { var r = e.reason; showFatal('程式錯誤：' + ((r && r.message) || r)); });
+  function showFatal(m) { var el = $('fatal'); el.textContent = m + '（請重新整理頁面）'; el.hidden = false; }
+
+  var S = { token: '', me: null, view: 'events', events: null, pending: [], accounts: null, options: null };
+  function isAdmin() { return S.me && S.me.role === ROLE_ADMIN; }
+
+  /* ---------- 小工具 ---------- */
+  var toastTimer = 0;
+  function toast(m, err) {
+    var el = $('toast'); el.textContent = m; el.className = 'toast' + (err ? ' err' : ''); el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, err ? 6000 : 3500);
+  }
+  function statusPill(st) {
+    var cls = st === '正式' ? 'live' : st === '演練' ? 'drill' : st === '已結束' ? 'ended' : 'bad';
+    return '<span class="pill ' + cls + '">' + esc(st || '讀不到') + '</span>';
+  }
+  function copyText(text, label) {
+    var done = function () { toast('已複製' + (label || '')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { showText(label, text); });
+    else showText(label, text);
+  }
+  function showText(title, text) {
+    dialog('<h3>' + esc(title || '複製') + '</h3><p class="hint">請選取下方文字後複製。</p><textarea class="t" readonly style="height:90px">' + esc(text) + '</textarea>', { ok: '完成', noCancel: true });
+  }
+
+  /* ---------- 後端 ---------- */
+  function api(action, payload) {
+    var body = { action: action, token: S.token };
+    if (payload) Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
+    if (!/^https:/.test(API_URL)) return Promise.reject(new Error('系統尚未設定後端網址（v2/config.js）'));
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 40000);
+    return fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { return res.text(); })
+      .then(function (t) {
+        clearTimeout(timer);
+        var d;
+        try { d = JSON.parse(t); } catch (e) { throw new Error('伺服器回應的不是資料，請通知負責人檢查部署設定'); }
+        if (!d.ok && d.code === 'AUTH' && S.token && action !== 'a.login') { logout('登入已逾時，請重新登入'); throw quiet(d.error); }
+        return d;
+      }, function (e) {
+        clearTimeout(timer);
+        throw new Error(e && e.name === 'AbortError' ? '連線逾時，請再試一次' : '網路連線失敗');
+      });
+  }
+  function quiet(m) { var e = new Error(m); e.quiet = true; return e; }
+  function fail(e) { if (!e.quiet) toast(e.message || String(e), true); }
+
+  /* ---------- 對話框 ---------- */
+  var dlgResolve = null;
+  function dialog(html, o) {
+    o = o || {};
+    if (dlgResolve) closeDlg(null);
+    return new Promise(function (resolve) {
+      $('dlgBox').innerHTML = html + '<div id="dlgMsg" class="msg err" hidden></div><div class="actions">' +
+        (o.noCancel ? '' : '<button class="btn" id="dlgCancel">取消</button>') +
+        '<button class="btn ' + (o.danger ? 'danger' : 'primary') + '" id="dlgOk">' + esc(o.ok || '確定') + '</button></div>';
+      $('dlg').hidden = false;
+      dlgResolve = resolve;
+      dlgResolve.validate = o.validate;
+      var first = $('dlgBox').querySelector('input:not([type=checkbox]),select,textarea');
+      setTimeout(function () { (first || $('dlgOk')).focus(); }, 30);
+    });
+  }
+  function dlgErr(m) { var el = $('dlgMsg'); el.textContent = m; el.hidden = !m; }
+  function closeDlg(v) { $('dlg').hidden = true; var r = dlgResolve; dlgResolve = null; if (r) r(v); }
+  function confirmDlg(title, msg, okText, danger) {
+    return dialog('<h3>' + esc(title) + '</h3><p>' + esc(msg) + '</p>', { ok: okText, danger: danger }).then(function (v) { return v !== null; });
+  }
+
+  /* ---------- 畫面切換 ---------- */
+  function showView(id) {
+    ['vLogin', 'vApply', 'vMust', 'vApp'].forEach(function (v) { $(v).hidden = v !== id; });
+  }
+  function showLogin(msg) {
+    showView('vLogin');
+    var m = $('loginMsg');
+    m.textContent = msg || ''; m.hidden = !msg;
+    m.className = 'msg ' + (msg && /已登出|已送出/.test(msg) ? 'ok' : 'err');
+    setTimeout(function () { ($('lEmail').value ? $('lPass') : $('lEmail')).focus(); }, 30);
+  }
+  function logout(msg) {
+    var t = S.token;
+    S.token = ''; S.me = null; S.events = null; S.accounts = null; S.pending = [];
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* 略過 */ }
+    if (t) api('a.logout', { token: t }).catch(function () { /* 略過 */ });
+    closeDlg(null);
+    showLogin(msg || '');
+  }
+  function enterApp(me) {
+    S.me = me;
+    if (me.mustChange) { showView('vMust'); $('mustMsg').hidden = true; $('mOld').value = ''; $('mNew').value = ''; $('mNew2').value = ''; setTimeout(function () { $('mOld').focus(); }, 30); return; }
+    showView('vApp');
+    $('meName').textContent = me.name;
+    $('meRole').textContent = me.role;
+    $('meRole').className = 'pill ' + (me.role === ROLE_ADMIN ? 'admin' : 'off');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-admin]'), function (el) { el.hidden = !isAdmin(); });
+    go(S.view || 'events');
+    if (isAdmin()) refreshPending();
+  }
+  function go(view) {
+    if (view === 'accounts' && !isAdmin()) view = 'events';
+    S.view = view;
+    Array.prototype.forEach.call(document.querySelectorAll('.side .nav'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === view); });
+    if (view === 'events') renderEvents();
+    else if (view === 'accounts') renderAccounts();
+    else renderMine();
+  }
+
+  /* ---------- 登入 ---------- */
+  function doLogin() {
+    var email = $('lEmail').value.trim(), pass = $('lPass').value;
+    var m = $('loginMsg'); m.hidden = true; m.className = 'msg err';
+    if (!email || !pass) { m.textContent = '請輸入帳號和密碼'; m.hidden = false; return; }
+    var b = $('btnLogin'); b.disabled = true; b.textContent = '登入中…';
+    api('a.login', { email: email, pass: pass }).then(function (d) {
+      if (!d.ok) { m.textContent = d.error; m.hidden = false; return; }
+      S.token = d.token;
+      try { sessionStorage.setItem(TOKEN_KEY, d.token); } catch (e) { /* 略過 */ }
+      $('lPass').value = '';
+      enterApp(d.me);
+    }, function (e) { m.textContent = e.message; m.hidden = false; })
+      .then(function () { b.disabled = false; b.textContent = '登入'; });
+  }
+
+  function doMust() {
+    var o = $('mOld').value, n = $('mNew').value, n2 = $('mNew2').value, m = $('mustMsg');
+    m.hidden = true;
+    if (n.length < 8) { m.textContent = '新密碼至少 8 個字元'; m.hidden = false; return; }
+    if (n !== n2) { m.textContent = '兩次輸入的新密碼不同'; m.hidden = false; return; }
+    var b = $('btnMust'); b.disabled = true;
+    api('a.password', { old: o, pass: n }).then(function (d) {
+      if (!d.ok) { m.textContent = d.error; m.hidden = false; return; }
+      toast('密碼已更新');
+      enterApp(d.me);
+    }, fail).then(function () { b.disabled = false; });
+  }
+
+  /* ---------- 申請帳號 ---------- */
+  function groupChecks(container, bigs, checked) {
+    checked = checked || [];
+    if (!bigs || !bigs.length) { container.innerHTML = '<span class="hint">這場活動的名單還沒有大組</span>'; return; }
+    container.innerHTML = bigs.map(function (g) {
+      return '<label><input type="checkbox" value="' + esc(g) + '"' + (checked.indexOf(g) >= 0 ? ' checked' : '') + '>' + esc(g) + '</label>';
+    }).join('');
+  }
+  function checkedOf(container) {
+    return Array.prototype.map.call(container.querySelectorAll('input[type=checkbox]:checked'), function (i) { return i.value; });
+  }
+  function eventOptions(list, selected, emptyText) {
+    return '<option value="">' + esc(emptyText || '請選擇活動') + '</option>' + list.map(function (e) {
+      return '<option value="' + esc(e.code) + '"' + (e.code === selected ? ' selected' : '') + '>' + esc(e.code + '　' + e.name) + '</option>';
+    }).join('');
+  }
+  function showApply() {
+    showView('vApply');
+    $('applyMsg').hidden = true;
+    $('aEv').innerHTML = '<option value="">讀取中…</option>';
+    api('a.options').then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      S.options = d.events;
+      $('aEv').innerHTML = eventOptions(d.events, '', d.events.length ? '請選擇活動' : '目前沒有開放的活動');
+      $('aGroups').innerHTML = '<span class="hint">先選活動</span>';
+    }).catch(function (e) { $('aEv').innerHTML = '<option value="">讀取失敗：' + esc(e.message) + '</option>'; });
+    setTimeout(function () { $('aName').focus(); }, 30);
+  }
+  function doApply() {
+    var m = $('applyMsg'); m.hidden = true; m.className = 'msg err';
+    var say = function (t) { m.textContent = t; m.hidden = false; };
+    var name = $('aName').value.trim(), email = $('aEmail').value.trim(), p1 = $('aPass').value, p2 = $('aPass2').value, ev = $('aEv').value;
+    var groups = checkedOf($('aGroups'));
+    if (!name) return say('請填姓名');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say('Email 格式不對');
+    if (p1.length < 8) return say('密碼至少 8 個字元');
+    if (p1 !== p2) return say('兩次輸入的密碼不同');
+    if (!ev) return say('請選擇想管理的活動');
+    if (!groups.length) return say('請至少勾選一個大組');
+    var b = $('btnApply'); b.disabled = true; b.textContent = '送出中…';
+    api('a.apply', { name: name, email: email, pass: p1, ev: ev, groups: groups, note: $('aNote').value.trim() }).then(function (d) {
+      if (!d.ok) return say(d.error);
+      ['aName', 'aPass', 'aPass2', 'aNote'].forEach(function (id) { $(id).value = ''; });
+      $('lEmail').value = email;
+      showLogin('申請已送出（編號 ' + d.id + '）。總管理核准後會寄 Email 通知你，之後用剛才設定的密碼登入。');
+    }, function (e) { say(e.message); }).then(function () { b.disabled = false; b.textContent = '送出申請'; });
+  }
+
+  /* ---------- 活動清單 ---------- */
+  function renderEvents(fresh) {
+    var main = $('main');
+    main.innerHTML = '<div class="ph"><h1>活動清單</h1><span class="sp"></span>' +
+      '<button class="btn" id="evRefresh">重新整理</button>' +
+      (isAdmin() ? '<button class="btn" id="evRegister">登記既有試算表</button><button class="btn primary" id="evCreate">＋ 新增活動</button>' : '') +
+      '</div><div class="card" id="evCard"><div class="loading">讀取中…</div></div>';
+    $('evRefresh').onclick = function () { renderEvents(true); };
+    if (isAdmin()) { $('evCreate').onclick = createEvent; $('evRegister').onclick = registerEvent; }
+    api('a.events', { fresh: !!fresh }).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      S.events = d.events;
+      S.me = d.me;
+      drawEvents();
+    }).catch(function (e) { if (!e.quiet) $('evCard').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+  }
+  function drawEvents() {
+    var box = $('evCard');
+    if (!box) return;
+    var list = S.events || [];
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">' + (isAdmin() ? '還沒有活動。按右上角「新增活動」建立第一場，或「登記既有試算表」把 v1.7 的試算表加進來。' : '你目前沒有任何活動的權限。可以到「我的帳號」申請。') + '</div>';
+      return;
+    }
+    box.innerHTML = '<table class="tb"><thead><tr><th>代碼</th><th>活動</th><th>狀態</th><th class="hide-sm">模式</th><th class="hide-sm">日期</th><th class="hide-sm">名單</th><th>我的權限</th><th>操作</th></tr></thead><tbody>' +
+      list.map(function (e) {
+        var acts = '<button class="btn sm" data-link="' + esc(e.code) + '">複製報到連結</button>';
+        if (isAdmin()) {
+          acts += '<a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https:' + '/' + '/docs.google.com/spreadsheets/d/' + encodeURIComponent(e.sheetId) + '/edit">開啟試算表</a>';
+          acts += '<button class="btn sm" data-toggle="' + esc(e.code) + '">' + (e.disabled ? '啟用' : '停用') + '</button>';
+        }
+        return '<tr data-code="' + esc(e.code) + '"><td class="code">' + esc(e.code) + '</td>' +
+          '<td><div class="nm">' + esc(e.name) + '</div>' + (e.ok ? '' : '<div class="sub" style="color:var(--bad)">' + esc(e.error) + '</div>') + '<div class="sub">建立：' + esc(e.createdAt) + '</div></td>' +
+          '<td>' + (e.disabled ? '<span class="pill off">已停用</span>' : statusPill(e.status)) + '</td>' +
+          '<td class="hide-sm">' + esc(e.mode) + '</td>' +
+          '<td class="hide-sm">' + esc(e.start ? e.start.slice(5) + (e.end && e.end !== e.start ? '–' + e.end.slice(5) : '') : '—') + '</td>' +
+          '<td class="hide-sm">' + esc(e.people) + ' 人</td>' +
+          '<td>' + e.myGroups.map(function (g) { return '<span class="chip" style="padding-right:10px">' + esc(g) + '</span>'; }).join('') + '</td>' +
+          '<td><div class="acts">' + acts + '</div></td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="hint">報到連結發給報到台人員使用；通行碼請在活動試算表的「設定」分頁設定，並另外口頭告知。</p>';
+  }
+  function eventByCode(code) { return (S.events || []).filter(function (e) { return e.code === code; })[0]; }
+
+  function createEvent() {
+    dialog('<h3>新增活動</h3><p class="hint">系統會從活動範本複製一份新的試算表，狀態為「演練」。日期、通行碼、名單等請到新試算表設定（第二階段會改在後台設定）。</p>' +
+      '<label class="f" for="dName">活動名稱</label><input id="dName" class="t" maxlength="60" placeholder="例如：2027 祈願法會">', {
+      ok: '建立', validate: function () {
+        var name = $('dName').value.trim();
+        if (!name) return '請填活動名稱';
+        return api('a.eventCreate', { name: name }).then(function (d) {
+          if (!d.ok) return d.error;
+          toast('已建立 ' + d.event.code + ' ' + d.event.name);
+          renderEvents(true);
+          return true;
+        });
+      },
+    });
+  }
+  function registerEvent() {
+    dialog('<h3>登記既有試算表</h3><p class="hint">把已經在用的活動試算表（例如 v1.7 的幹部測試版）加進來，不必重貼名單。試算表的擁有者必須是部署這個系統的帳號。</p>' +
+      '<label class="f" for="dSheet">試算表網址或 ID</label><input id="dSheet" class="t" placeholder="https://docs.google.com/spreadsheets/d/…">' +
+      '<label class="f" for="dRName">活動名稱（留空就用試算表「設定」裡的名稱）</label><input id="dRName" class="t" maxlength="60">', {
+      ok: '登記', validate: function () {
+        var sheet = $('dSheet').value.trim();
+        if (!sheet) return '請貼上試算表網址';
+        return api('a.eventRegister', { sheet: sheet, name: $('dRName').value.trim() }).then(function (d) {
+          if (!d.ok) return d.error;
+          toast('已登記 ' + d.event.code + ' ' + d.event.name);
+          renderEvents(true);
+          return true;
+        });
+      },
+    });
+  }
+  function toggleEvent(code) {
+    var e = eventByCode(code);
+    if (!e) return;
+    var dis = !e.disabled;
+    confirmDlg(dis ? '停用活動' : '啟用活動', dis ? '停用後，「' + e.name + '」的報到連結會無法登入，後台也不再列為可申請的活動。' : '重新啟用「' + e.name + '」？', dis ? '停用' : '啟用', dis).then(function (yes) {
+      if (!yes) return;
+      api('a.eventUpdate', { ev: code, disabled: dis }).then(function (d) {
+        if (!d.ok) throw new Error(d.error);
+        toast(dis ? '已停用' : '已啟用');
+        renderEvents(true);
+      }).catch(fail);
+    });
+  }
+
+  /* ---------- 帳號管理（總管理） ---------- */
+  function refreshPending() {
+    if (!isAdmin()) return Promise.resolve();
+    return api('a.pending').then(function (d) {
+      if (!d.ok) return;
+      S.pending = d.list;
+      var b = $('pendBadge');
+      b.textContent = d.list.length; b.hidden = !d.list.length;
+    }).catch(function () { /* 略過 */ });
+  }
+  function needEvents() {
+    if (S.events) return Promise.resolve(S.events);
+    return api('a.events').then(function (d) { if (!d.ok) throw new Error(d.error); S.events = d.events; return d.events; });
+  }
+  function renderAccounts() {
+    var main = $('main');
+    main.innerHTML = '<div class="ph"><h1>帳號管理</h1><span class="sp"></span><button class="btn" id="accRefresh">重新整理</button></div>' +
+      '<div class="card"><h2>待審核</h2><div id="pendBox"><div class="loading">讀取中…</div></div></div>' +
+      '<div class="card"><h2>所有帳號</h2><div id="accBox"><div class="loading">讀取中…</div></div></div>';
+    $('accRefresh').onclick = renderAccounts;
+    Promise.all([needEvents(), refreshPending(), api('a.accounts')]).then(function (r) {
+      var d = r[2];
+      if (!d.ok) throw new Error(d.error);
+      S.accounts = d.list;
+      drawPending();
+      drawAccounts();
+    }).catch(function (e) { if (!e.quiet) { $('pendBox').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; $('accBox').innerHTML = ''; } });
+  }
+  function drawPending() {
+    var box = $('pendBox');
+    if (!S.pending.length) { box.innerHTML = '<div class="empty">沒有待審核的申請</div>'; return; }
+    var evs = (S.events || []).filter(function (e) { return !e.disabled; });
+    box.innerHTML = S.pending.map(function (a) {
+      return '<div class="app-card" data-app="' + esc(a.id) + '"><div><span class="nm">' + esc(a.name) + '</span>　<span class="sub">' + esc(a.email) + '・' + esc(a.time) + '・' + esc(a.id) +
+        (a.accountStatus === '啟用' ? '・已有帳號，申請更多權限' : '') + '</span></div>' +
+        (a.note ? '<div class="note">' + esc(a.note) + '</div>' : '') +
+        '<div class="row"><div><label class="f" style="margin-top:0">活動</label><select class="t" data-f="ev">' + eventOptions(evs, a.ev, '（不指定）') + '</select></div>' +
+        '<div><label class="f" style="margin-top:0">大組</label><div class="checks" data-f="groups"></div></div>' +
+        '<div><label class="f" style="margin-top:0">角色</label><select class="t" data-f="role"><option>一般</option><option>總管理</option></select></div></div>' +
+        '<div class="acts" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-reject="' + esc(a.id) + '">退回</button><button class="btn primary" data-approve="' + esc(a.id) + '">核准</button></div></div>';
+    }).join('');
+    S.pending.forEach(function (a) {
+      var card = box.querySelector('[data-app="' + a.id + '"]');
+      var sel = card.querySelector('[data-f=ev]');
+      var draw = function (checked) {
+        var e = eventByCode(sel.value);
+        groupChecks(card.querySelector('[data-f=groups]'), e ? e.bigs : [], checked);
+        if (!sel.value) card.querySelector('[data-f=groups]').innerHTML = '<span class="hint">不指定活動時不授權大組（適合總管理）</span>';
+      };
+      sel.onchange = function () { draw([]); };
+      draw(a.groups);
+    });
+  }
+  function approve(id) {
+    var card = document.querySelector('[data-app="' + id + '"]');
+    var ev = card.querySelector('[data-f=ev]').value, role = card.querySelector('[data-f=role]').value;
+    var groups = checkedOf(card.querySelector('[data-f=groups]'));
+    if (role !== ROLE_ADMIN && (!ev || !groups.length)) { toast('一般帳號要選活動和至少一個大組', true); return; }
+    var btn = card.querySelector('[data-approve]'); btn.disabled = true;
+    api('a.approve', { id: id, ev: ev, groups: groups, role: role }).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      toast('已核准，並寄信通知申請人');
+      renderAccounts();
+    }).catch(function (e) { btn.disabled = false; fail(e); });
+  }
+  function reject(id) {
+    dialog('<h3>退回申請</h3><label class="f" for="dWhy">原因（會寄給申請人，可留空）</label><textarea id="dWhy" class="t" maxlength="200"></textarea>', {
+      ok: '退回', danger: true, validate: function () {
+        return api('a.reject', { id: id, note: $('dWhy').value.trim() }).then(function (d) {
+          if (!d.ok) return d.error;
+          toast('已退回'); renderAccounts(); return true;
+        });
+      },
+    });
+  }
+  function drawAccounts() {
+    var box = $('accBox');
+    var list = (S.accounts || []).filter(function (a) { return a.status !== '待審核'; });
+    if (!list.length) { box.innerHTML = '<div class="empty">還沒有帳號</div>'; return; }
+    var meEmail = S.me.email;
+    box.innerHTML = '<table class="tb"><thead><tr><th>姓名／帳號</th><th>角色</th><th>狀態</th><th>活動權限</th><th class="hide-sm">最後登入</th><th>操作</th></tr></thead><tbody>' +
+      list.map(function (a) {
+        var self = a.email === meEmail;
+        var st = a.status === '啟用' ? (a.locked ? '<span class="pill bad">鎖定中</span>' : '<span class="pill live">啟用</span>') : '<span class="pill off">' + esc(a.status) + '</span>';
+        var grants = a.role === ROLE_ADMIN ? '<span class="sub">全部活動</span>' : (a.grants.length ? a.grants.map(function (g) {
+          return '<span class="chip">' + esc(g.ev + ' ' + g.group) + '<button title="取消授權" data-revoke="' + esc(a.email) + '|' + esc(g.ev) + '|' + esc(g.group) + '">×</button></span>';
+        }).join('') : '<span class="sub">無</span>');
+        var acts = '';
+        if (a.status === '啟用' || a.status === '停用') {
+          if (a.role !== ROLE_ADMIN) acts += '<button class="btn sm" data-grant="' + esc(a.email) + '">授權</button>';
+          acts += '<button class="btn sm" data-reset="' + esc(a.email) + '">重設密碼</button>';
+          if (!self) {
+            acts += '<button class="btn sm" data-role="' + esc(a.email) + '">' + (a.role === ROLE_ADMIN ? '改為一般' : '設為總管理') + '</button>';
+            acts += '<button class="btn sm" data-status="' + esc(a.email) + '">' + (a.status === '啟用' ? (a.locked ? '解除鎖定' : '停用') : '啟用') + '</button>';
+          }
+        }
+        return '<tr><td><div class="nm">' + esc(a.name) + (self ? ' <span class="sub">（你）</span>' : '') + '</div><div class="sub">' + esc(a.email) + '</div></td>' +
+          '<td><span class="pill ' + (a.role === ROLE_ADMIN ? 'admin' : 'off') + '">' + esc(a.role) + '</span></td><td>' + st + (a.mustChange ? '<div class="sub">待改密碼</div>' : '') + '</td>' +
+          '<td>' + grants + '</td><td class="hide-sm">' + esc(a.lastLogin || '—') + '</td><td><div class="acts">' + acts + '</div></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function accountBy(email) { return (S.accounts || []).filter(function (a) { return a.email === email; })[0]; }
+  function grantDlg(email) {
+    var a = accountBy(email);
+    var evs = (S.events || []).filter(function (e) { return !e.disabled; });
+    dialog('<h3>授權：' + esc(a.name) + '</h3><label class="f" for="gEv">活動</label><select id="gEv" class="t">' + eventOptions(evs, '') + '</select>' +
+      '<label class="f">大組</label><div id="gGroups" class="checks"><span class="hint">先選活動</span></div>', {
+      ok: '授權', validate: function () {
+        var ev = $('gEv').value, groups = checkedOf($('gGroups'));
+        if (!ev || !groups.length) return '請選活動和至少一個大組';
+        return api('a.grant', { email: email, ev: ev, groups: groups }).then(function (d) {
+          if (!d.ok) return d.error;
+          toast('已授權'); renderAccounts(); return true;
+        });
+      },
+    });
+    $('gEv').onchange = function () { var e = eventByCode($('gEv').value); groupChecks($('gGroups'), e ? e.bigs : []); };
+  }
+  function revoke(key) {
+    var p = key.split('|');
+    confirmDlg('取消授權', '取消 ' + p[0] + ' 在 ' + p[1] + ' 的「' + p[2] + '」權限？', '取消授權', true).then(function (yes) {
+      if (!yes) return;
+      api('a.revoke', { email: p[0], ev: p[1], group: p[2] }).then(function (d) { if (!d.ok) throw new Error(d.error); toast('已取消授權'); renderAccounts(); }).catch(fail);
+    });
+  }
+  function resetPass(email) {
+    var a = accountBy(email);
+    confirmDlg('重設密碼', '為「' + a.name + '」產生臨時密碼？他原本的密碼會立刻失效，用臨時密碼登入後必須改密碼。', '產生臨時密碼', true).then(function (yes) {
+      if (!yes) return;
+      api('a.resetPass', { email: email }).then(function (d) {
+        if (!d.ok) throw new Error(d.error);
+        dialog('<h3>臨時密碼</h3><p>請用安全的方式告訴「' + esc(a.name) + '」（例如當面或私訊），不要貼在群組。</p><div class="temp">' + esc(d.temp) + '</div><p class="hint">這組密碼只會顯示這一次。</p>', { ok: '我已記下', noCancel: true });
+        renderAccounts();
+      }).catch(fail);
+    });
+  }
+  function toggleRole(email) {
+    var a = accountBy(email);
+    var to = a.role === ROLE_ADMIN ? '一般' : ROLE_ADMIN;
+    confirmDlg('變更角色', '把「' + a.name + '」改為' + to + '？' + (to === ROLE_ADMIN ? '總管理可以管理所有活動與帳號。' : '改為一般後，只能看被授權的活動與大組。'), '確定', to !== ROLE_ADMIN).then(function (yes) {
+      if (!yes) return;
+      api('a.setAccount', { email: email, role: to }).then(function (d) { if (!d.ok) throw new Error(d.error); toast('已變更'); renderAccounts(); }).catch(fail);
+    });
+  }
+  function toggleStatus(email) {
+    var a = accountBy(email);
+    var to = a.status === '啟用' && !a.locked ? '停用' : '啟用';
+    confirmDlg(to === '停用' ? '停用帳號' : (a.locked ? '解除鎖定' : '啟用帳號'), to === '停用' ? '停用後「' + a.name + '」會立刻被登出，無法再登入。' : '讓「' + a.name + '」可以登入？', '確定', to === '停用').then(function (yes) {
+      if (!yes) return;
+      api('a.setAccount', { email: email, status: to }).then(function (d) { if (!d.ok) throw new Error(d.error); toast('已更新'); renderAccounts(); }).catch(fail);
+    });
+  }
+
+  /* ---------- 我的帳號 ---------- */
+  function renderMine() {
+    var me = S.me;
+    var g = me.grants || {};
+    var codes = Object.keys(g);
+    $('main').innerHTML = '<div class="ph"><h1>我的帳號</h1></div>' +
+      '<div class="card"><h2>基本資料</h2><table class="tb"><tbody><tr><th style="width:120px">姓名</th><td>' + esc(me.name) + '</td></tr><tr><th>帳號</th><td>' + esc(me.email) + '</td></tr><tr><th>角色</th><td>' + esc(me.role) + '</td></tr>' +
+      '<tr><th>活動權限</th><td>' + (me.role === ROLE_ADMIN ? '全部活動' : (codes.length ? codes.map(function (c) { return '<span class="chip" style="padding-right:10px">' + esc(c + '：' + g[c].join('、')) + '</span>'; }).join('') : '無')) + '</td></tr></tbody></table></div>' +
+      '<div class="card"><h2>修改密碼</h2><div style="max-width:380px"><label class="f" for="pOld">目前的密碼</label><input id="pOld" class="t" type="password" autocomplete="current-password">' +
+      '<label class="f" for="pNew">新密碼（至少 8 個字元）</label><input id="pNew" class="t" type="password" autocomplete="new-password">' +
+      '<label class="f" for="pNew2">再輸入一次新密碼</label><input id="pNew2" class="t" type="password" autocomplete="new-password">' +
+      '<div style="margin-top:14px"><button class="btn primary" id="btnPass">更新密碼</button></div><div id="passMsg" class="msg err" hidden></div></div></div>' +
+      (me.role === ROLE_ADMIN ? '' : '<div class="card"><h2>申請更多權限</h2><div style="max-width:520px"><label class="f" for="rEv">活動</label><select id="rEv" class="t"><option>讀取中…</option></select>' +
+        '<label class="f">大組</label><div id="rGroups" class="checks"><span class="hint">先選活動</span></div><label class="f" for="rNote">說明</label><textarea id="rNote" class="t" maxlength="300"></textarea>' +
+        '<div style="margin-top:14px"><button class="btn primary" id="btnMore">送出申請</button></div></div></div>');
+    $('btnPass').onclick = function () {
+      var m = $('passMsg'); m.hidden = true; m.className = 'msg err';
+      var o = $('pOld').value, n = $('pNew').value, n2 = $('pNew2').value;
+      if (n.length < 8) { m.textContent = '新密碼至少 8 個字元'; m.hidden = false; return; }
+      if (n !== n2) { m.textContent = '兩次輸入的新密碼不同'; m.hidden = false; return; }
+      api('a.password', { old: o, pass: n }).then(function (d) {
+        if (!d.ok) { m.textContent = d.error; m.hidden = false; return; }
+        $('pOld').value = ''; $('pNew').value = ''; $('pNew2').value = '';
+        m.className = 'msg ok'; m.textContent = '密碼已更新'; m.hidden = false;
+      }, fail);
+    };
+    if (me.role !== ROLE_ADMIN) {
+      api('a.options').then(function (d) {
+        if (!d.ok) throw new Error(d.error);
+        S.options = d.events;
+        $('rEv').innerHTML = eventOptions(d.events, '');
+        $('rEv').onchange = function () { var e = d.events.filter(function (x) { return x.code === $('rEv').value; })[0]; groupChecks($('rGroups'), e ? e.bigs : [], (g[$('rEv').value] || [])); };
+      }).catch(fail);
+      $('btnMore').onclick = function () {
+        var ev = $('rEv').value, groups = checkedOf($('rGroups'));
+        if (!ev || !groups.length) { toast('請選活動和至少一個大組', true); return; }
+        api('a.requestMore', { ev: ev, groups: groups, note: $('rNote').value.trim() }).then(function (d) {
+          if (!d.ok) throw new Error(d.error);
+          toast('已送出申請（' + d.id + '），總管理審核後會寄信通知你');
+          $('rNote').value = '';
+        }).catch(fail);
+      };
+    }
+  }
+
+  /* ---------- 事件 ---------- */
+  function bind() {
+    Array.prototype.forEach.call(document.querySelectorAll('.verText'), function (el) { el.textContent = VERSION; });
+    $('btnLogin').onclick = doLogin;
+    $('lPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+    $('goApply').onclick = showApply;
+    $('goLogin').onclick = function () { showLogin(''); };
+    $('btnApply').onclick = doApply;
+    $('aEv').onchange = function () {
+      var e = (S.options || []).filter(function (x) { return x.code === $('aEv').value; })[0];
+      if (!e) { $('aGroups').innerHTML = '<span class="hint">先選活動</span>'; return; }
+      groupChecks($('aGroups'), e.bigs, []);
+    };
+    $('btnMust').onclick = doMust;
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('button, a');
+      if (!t) return;
+      if (t.hasAttribute('data-logout')) { logout('已登出'); return; }
+      if (t.hasAttribute('data-view')) { go(t.getAttribute('data-view')); return; }
+      if (t.hasAttribute('data-link')) { var ev = eventByCode(t.getAttribute('data-link')); if (ev) copyText(ev.link || '', '報到連結'); return; }
+      if (t.hasAttribute('data-toggle')) { toggleEvent(t.getAttribute('data-toggle')); return; }
+      if (t.hasAttribute('data-approve')) { approve(t.getAttribute('data-approve')); return; }
+      if (t.hasAttribute('data-reject')) { reject(t.getAttribute('data-reject')); return; }
+      if (t.hasAttribute('data-grant')) { grantDlg(t.getAttribute('data-grant')); return; }
+      if (t.hasAttribute('data-revoke')) { revoke(t.getAttribute('data-revoke')); return; }
+      if (t.hasAttribute('data-reset')) { resetPass(t.getAttribute('data-reset')); return; }
+      if (t.hasAttribute('data-role')) { toggleRole(t.getAttribute('data-role')); return; }
+      if (t.hasAttribute('data-status')) { toggleStatus(t.getAttribute('data-status')); return; }
+      if (t.id === 'dlgCancel') { closeDlg(null); return; }
+      if (t.id === 'dlgOk') {
+        var v = dlgResolve && dlgResolve.validate;
+        if (!v) { closeDlg(true); return; }
+        var res = v();
+        if (typeof res === 'string') { dlgErr(res); return; }
+        t.disabled = true; dlgErr('');
+        Promise.resolve(res).then(function (ok) {
+          t.disabled = false;
+          if (ok === true) closeDlg(true); else dlgErr(ok || '失敗');
+        }, function (err) { t.disabled = false; dlgErr(err.message); });
+      }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dlgResolve) closeDlg(null); });
+    $('dlg').addEventListener('click', function (e) { if (e.target === $('dlg')) closeDlg(null); });
+  }
+
+  function init() {
+    bind();
+    if (!/^https:/.test(API_URL) || /PASTE_/.test(API_URL)) { showLogin('系統尚未設定後端網址（v2/config.js），請通知負責人'); return; }
+    var tok = '';
+    try { tok = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { /* 略過 */ }
+    if (!tok) { showLogin(''); return; }
+    S.token = tok;
+    api('a.me').then(function (d) { if (d.ok) enterApp(d.me); else showLogin(''); }, function () { showLogin(''); });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
