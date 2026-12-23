@@ -107,6 +107,7 @@
   /* 送出按鈕固定在畫面最下方，不用往下滑找 */
   .bar { position: sticky; bottom: 0; z-index: 2; margin: 18px -20px -20px; padding: 0 20px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 20px -14px rgba(22,34,30,.5); }
   .bar.flow { position: static; box-shadow: none; } /* 有輸入框的頁面不固定，免得鍵盤打開時擋住 */
+  @media (max-height: 600px) { .bar { position: static; box-shadow: none; } }
   .bar .link { margin-top: 2px; text-decoration: none; }
   .done { text-align: center; }
   .done .tick { width: 84px; height: 84px; margin: 8px auto 14px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; }
@@ -144,7 +145,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.2.4';
+  var VERSION = '1.3.0';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
@@ -190,7 +191,7 @@
         if ((!d || d.code === 'BUSY') && n < 5) { n++; if (onBusy) onBusy(); return wait(900 * n + Math.random() * 1800).then(go); }
         if (!d) { report('後端回應異常', action); throw new Error('系統忙碌中，請稍後再按一次'); }
         return d;
-      }, function () { throw new Error('網路不通，還沒有送出。請確認網路後再按一次'); });
+      }, function () { throw new Error(action === 'osubmit' ? '網路中斷，不確定有沒有送到。請再按一次，不會重複報到' : action === 'info' ? '網路不通，請確認網路後再試一次' : '網路不通，請確認網路後再按一次'); });
     };
     return go();
   }
@@ -202,7 +203,7 @@
     if (!/^https:/.test(API) || /PASTE_/.test(API)) return stop('系統還沒設定完成，請通知活動幹部');
     if (!EV) return stop('報到連結不完整，請向活動幹部索取正確的連結');
     api('info', {}).then(function (d) {
-      if (!d.ok) return stop(d.error);
+      if (!d.ok) return stop(d.error, true);
       S.info = d; $('evName').textContent = d.name; document.title = d.name + '｜線上報到'; $('drill').hidden = d.status !== '演練';
       if (d.days.length) $('evWhen').innerHTML = '<span>義工線上報到</span> <span>' + esc(md(d.days[0].date) + (d.days.length > 1 ? '至 ' + md(d.days[d.days.length - 1].date) : '')) + '</span>';
       visual(d.visual);
@@ -322,8 +323,8 @@
       e.preventDefault();
       if (!$('aBig').value) { $('msg').innerHTML = '<p class="note err">請選擇大組</p>'; return; }
       if (!$('fnBox').hidden && !$('aFn').value) { $('msg').innerHTML = '<p class="note err">請選擇功能組，不知道就選「不清楚」</p>'; return; }
-      if (!/^\+?\d{8,15}$/.test($('aPhone').value.replace(/[\s\-()]/g, ''))) { $('msg').innerHTML = '<p class="note err">請填正確的手機號碼</p>'; return; }
-      send({ add: 1, big: $('aBig').value, group: $('fnBox').hidden || $('aFn').value === '?' ? '' : $('aFn').value, phone: $('aPhone').value }, $('aGo'));
+      if (!/^\+?\d{8,15}$/.test($('aPhone').value.normalize('NFKC').replace(/[\s\-()]/g, ''))) { $('msg').innerHTML = '<p class="note err">請填正確的手機號碼</p>'; return; }
+      send({ add: 1, big: $('aBig').value, group: $('fnBox').hidden || $('aFn').value === '?' ? '' : $('aFn').value, phone: $('aPhone').value.normalize('NFKC') }, $('aGo'));
     };
   }
 
@@ -357,7 +358,8 @@
     $('next').onclick = function () { S.name = ' '; home(); };
     if ($('undo')) $('undo').onclick = function () {
       var b = this;
-      if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = '確定要撤銷「' + p.n + '」的報到？再按一次'; return; }
+      if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b._at = Date.now(); b.textContent = '確定要撤銷「' + p.n + '」的報到？再按一次'; return; }
+      if (Date.now() - b._at < 500) return; /* 連點兩下不算確認 */
       b.disabled = true; b.textContent = '撤銷中…';
       api('oundo', { uid: uid }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
