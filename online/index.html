@@ -113,9 +113,13 @@
   .done .msg { white-space: pre-wrap; font-size: 21px; margin: 12px 0 0; }
   .sum { text-align: left; margin-top: 20px; border-top: 1px solid var(--line); padding: 16px 0 6px; }
   .sum div { display: flex; gap: 14px; font-size: 19px; } .sum b { min-width: 104px; font-variant-numeric: tabular-nums; }
+  #evWhen { display: flex; flex-wrap: wrap; gap: 0 14px; } #evWhen span { white-space: nowrap; } @media (max-width: 385px) { header #evWhen { font-size: 16.5px; gap: 0 9px; } }
+  /* 圖的下緣漸漸融進深青色，不留接縫 */
+  #visual { position: relative; } #visual::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(rgba(29,86,79,0), var(--acc) 92%); }
   footer { text-align: center; margin: 32px 16px 0; font-size: 16px; color: var(--mute); }
   /* 電腦：有主視覺時，左邊放圖和活動名稱、右邊填姓名；圖不會被拉成很寬的橫條 */
   @media (min-width: 900px) {
+    #fName { background: #fbfcfa; border: 1px solid var(--line); border-radius: 20px; padding: 26px 26px 22px; box-shadow: 0 10px 28px rgba(22,34,30,.10); }
     body.hasvis:not(.small) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 100vh; }
     body.hasvis:not(.small) #visual { grid-column: 1; grid-row: 1; height: auto; }
     body.hasvis:not(.small) header { grid-column: 1; grid-row: 2; padding: 22px 48px 40px; border-bottom: 0; }
@@ -140,7 +144,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.2.2';
+  var VERSION = '1.2.3';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
@@ -200,7 +204,7 @@
     api('info', {}).then(function (d) {
       if (!d.ok) return stop(d.error);
       S.info = d; $('evName').textContent = d.name; document.title = d.name + '｜線上報到'; $('drill').hidden = d.status !== '演練';
-      if (d.days.length) $('evWhen').textContent = md(d.days[0].date) + (d.days.length > 1 ? '至 ' + md(d.days[d.days.length - 1].date) : '');
+      if (d.days.length) $('evWhen').innerHTML = '<span>義工線上報到</span> <span>' + esc(md(d.days[0].date) + (d.days.length > 1 ? '至 ' + md(d.days[d.days.length - 1].date) : '')) + '</span>';
       visual(d.visual);
       askName('');
     }).catch(function (e) { stop(e.message, true); });
