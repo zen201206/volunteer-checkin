@@ -296,7 +296,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.2.1';
+  var VERSION = '2.2.2';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -657,7 +657,7 @@
     var stamp = function (busy) {
       var c = S.data[S.ev + '|' + kind];
       $('dataAt').textContent = busy ? (c ? '更新中…' : '') : c ? '資料時間 ' + c.d.now.slice(11) : '';
-      $('dataAt').title = c ? '讀取 ' + c.sec.toFixed(1) + ' 秒（後端 ' + ((c.d.ms || 0) / 1000).toFixed(1) + ' 秒）' : '';
+      $('dataAt').title = c ? '讀取 ' + c.sec.toFixed(1) + ' 秒（後端 ' + ((c.d.ms || 0) / 1000).toFixed(1) + ' 秒' + (c.d.fast ? '，快速讀取' : '') + '）' : '';
       $('dataRefresh').disabled = !!busy;
     };
     var draw = function (d) {
