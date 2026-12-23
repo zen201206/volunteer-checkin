@@ -52,7 +52,7 @@
   h2 { font-size: 40px; }
   h2.q { font-size: 29px; line-height: 1.35; }
   /* 主視覺：有設定圖片才出現，沒有就維持深青色 */
-  #visual { display: block; width: 100%; height: 250px; object-fit: cover; background: var(--soft); }
+  #visual { height: min(64vw, 340px); background: var(--acc) center / cover no-repeat; }
   .hasvis header { padding-top: 18px; padding-bottom: 20px; }
   /* 第二步以後：活動名稱縮小，把畫面留給內容 */
   .small #visual, .small header p { display: none; }
@@ -112,7 +112,7 @@
 </style>
 </head>
 <body>
-<img id="visual" alt="" hidden>
+<div id="visual" hidden></div>
 <header><div><h1 id="evName">讀取活動中…</h1><p id="evWhen">義工線上報到</p></div></header>
 <main>
   <div class="drill" id="drill" hidden>演練中，資料會在正式活動前清除</div>
@@ -120,12 +120,13 @@
   <footer>有疑問請洽活動幹部，或北區學制課學務股。<br><span id="ver"></span></footer>
 </main>
 <script src="../v2/config.js"></script>
+<script src="../v2/select.js"></script>
 <script>
 'use strict';
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
@@ -142,12 +143,15 @@
   function week(d) { var m = String(d || '').match(/^(\d{4})\/(\d{2})\/(\d{2})$/); return m ? WEEK[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] : ''; }
   function md(d) { var m = d.split('/'); return +m[1] + '/' + +m[2] + '（' + week(d) + '）'; }
   function to(s) { return String(s).replace(/–/g, ' 至 '); }
-  /* 主視覺：設定分頁的「主視覺圖片」。填檔名就讀 online/img/ 裡的圖，也可以填 https 網址；讀不到就當作沒有 */
+  /* 主視覺：在後台「活動設定」上傳。先把位置留好再讀圖，畫面不會突然往下跳；讀不到就維持深青色 */
   function visual(v) {
     if (!v) return;
-    var im = $('visual');
-    im.onload = function () { im.hidden = false; document.body.classList.add('hasvis'); };
-    im.src = /^https:/.test(v) ? v : 'img/' + encodeURIComponent(v);
+    var box = $('visual'), show = function (u) { if (u) box.style.backgroundImage = 'url("' + String(u).replace(/["\\\n]/g, '') + '")'; };
+    box.hidden = false; document.body.classList.add('hasvis');
+    if (!/^drive:/.test(v)) { show(/^https:/.test(v) ? v : 'img/' + encodeURIComponent(v)); return; }
+    var old = store.get('vco-vis'), k = v + '|';
+    if (old.indexOf(k) === 0) { show(old.slice(k.length)); return; }
+    raw({ action: 'visual', ev: EV }, 30000).then(function (t) { var d = JSON.parse(t); if (d.ok && /^data:image\//.test(d.data)) { show(d.data); store.set('vco-vis', k + d.data); } }).catch(function () { /* 沒有圖也能報到 */ });
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function report(type, msg) {
