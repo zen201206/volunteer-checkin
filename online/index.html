@@ -103,7 +103,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
@@ -161,11 +161,19 @@
     var st = S.info.st;
     if (CLOSED[st.why]) return stop(CLOSED[st.why]);
     if (st.why === 'early') return stop('還沒開放。' + st.mealFrom + ' 起可以修改用餐，' + st.from + ' 起可以報到。');
-    draw('<form class="card" id="fName"><label class="f" for="name">請輸入你的完整姓名</label><input id="name" class="t" maxlength="30" autocomplete="name" enterkeyhint="search" value="' + esc(S.name || store.get('vco-name')) + '">' +
+    draw('<form class="card" id="fName"><label class="f" for="name">請輸入你的完整姓名</label><input id="name" class="t" maxlength="30" autocomplete="name" enterkeyhint="search" value="' + esc((S.name || store.get('vco-name')).trim()) + '">' +
       '<div id="msg">' + (err || '') + '</div><button class="btn primary" id="goName">下一步</button>' +
       (st.why === 'before' ? '<p class="hint">現在可以先修改用餐，' + esc(st.from) + ' 起開放報到。</p>' : '<p class="hint">報到後，用同一個連結就能再修改用餐。</p>') + '</form>');
     $('fName').onsubmit = function (e) { e.preventDefault(); find(); };
   }
+  /* 返回鍵：從任何一步都回到第一頁，不會離開網頁 */
+  function step() { if (!(history.state && history.state.vco)) history.pushState({ vco: 1 }, ''); }
+  function home(err) { S.back = err || ''; if (history.state && history.state.vco) history.back(); else askName(S.back); }
+  window.addEventListener('popstate', function () {
+    if (!S.info) return;
+    if (S.sending) { step(); return; }
+    var m = S.back || ''; S.back = ''; askName(m);
+  });
   function find() {
     var n = $('name').value.trim(), b = $('goName');
     if (n.replace(/\s/g, '').length < 2) { $('msg').innerHTML = '<p class="note err">請輸入完整姓名</p>'; return; }
@@ -179,15 +187,17 @@
     }).catch(function (e) { b.disabled = false; b.textContent = '下一步'; $('msg').innerHTML = '<p class="note err">' + esc(e.message) + '</p>'; });
   }
   function pick() {
+    step();
     draw('<div class="card"><h2>哪一位是你？</h2><p class="sub" style="margin:6px 0 0">有 ' + S.list.length + ' 位「' + esc(S.name) + '」</p><div class="pick">' + S.list.map(function (p, i) { return '<button data-i="' + i + '"><b>' + esc(gname(p)) + '</b><span class="sub">' + esc([p.cl, p.dl && p.dl !== '未登記' ? '報名 ' + p.dl : ''].filter(Boolean).join('　')) + '</span></button>'; }).join('') + '</div><button class="link" id="back">都不是，重新輸入</button></div>');
     Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (b) { b.onclick = function () { person(S.list[+b.getAttribute('data-i')]); }; });
-    $('back').onclick = function () { askName(''); };
+    $('back').onclick = function () { home(); };
   }
   function notFound() {
+    step();
     var can = S.info.st.check;
     draw('<div class="card"><h2>名單上找不到「' + esc(S.name) + '」</h2><p class="hint">請先確認姓名是全名，而且和報名時寫的一樣。</p><button class="btn primary" id="back">重新輸入姓名</button>' +
       (can ? '<button class="btn" id="addMe">名字沒有錯，填資料報到</button>' : '<p class="hint">如果名字沒有錯，請聯絡活動幹部。</p>') + '</div>');
-    $('back').onclick = function () { askName(''); };
+    $('back').onclick = function () { home(); };
     if (can) $('addMe').onclick = addForm;
   }
 
@@ -223,7 +233,7 @@
   function changed(items) { return items.filter(function (it) { return !!S.sel[it.k] !== !!it.v; }).length; }
   function person(p) {
     var st = S.info.st, di = -1;
-    S.p = p; S.add = null; S.uid = uuid(); S.sel = {}; p.items.forEach(function (it) { S.sel[it.k] = it.v; });
+    step(); S.p = p; S.add = null; S.uid = uuid(); S.sel = {}; p.items.forEach(function (it) { S.sel[it.k] = it.v; });
     S.info.days.forEach(function (d, i) { if (d.date === S.info.today) di = i; });
     var has = p.items.length > 0, can = st.check && !p.tm, other = can && !p.w && p.d.length > 0 && di >= 0 && p.d.indexOf(di) < 0;
     var note = p.tm ? '<p class="note ok"><b>已報到</b>　' + esc(hm(p.tm)) + (has ? '<br>還可以修改用餐。' : '') + '</p>' :
@@ -236,7 +246,7 @@
     var sync = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-act="0"]'), function (b) { b.disabled = !changed(p.items); }); };
     bindMeals(p.items, sync); sync();
     Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = function () { send({ k: p.k, check: b.getAttribute('data-act') === '1' ? 1 : 0 }, b); }; });
-    $('back').onclick = function () { S.name = ''; askName(''); };
+    $('back').onclick = function () { S.name = ' '; home(); };
   }
   function addForm() {
     var c = S.info; S.p = null; S.uid = uuid(); S.sel = {};
@@ -244,7 +254,7 @@
     draw('<form class="card" id="fAdd" novalidate><h2>' + esc(S.name) + '</h2><p class="hint">送出後先完成報到，幹部會再確認你的資料。</p><label class="f" for="aBig">大組</label><select id="aBig" class="t"><option value="">請選擇</option>' + c.bigs.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('') + '<option value="其他">不清楚</option></select>' +
       '<label class="f" for="aPhone">手機</label><input id="aPhone" class="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912345678">' + mealTable(items) + '<div id="msg"></div><button class="btn primary" id="aGo">報到' + (items.length ? '並送出用餐' : '') + '</button><button type="button" class="link" id="back">重新輸入姓名</button></form>');
     bindMeals(items);
-    $('back').onclick = function () { askName(''); };
+    $('back').onclick = function () { home(); };
     $('fAdd').onsubmit = function (e) {
       e.preventDefault();
       if (!$('aBig').value) { $('msg').innerHTML = '<p class="note err">請選擇大組</p>'; return; }
@@ -257,12 +267,13 @@
   function send(o, b) {
     var text = b.textContent, all = document.querySelectorAll('#box button');
     var lock = function (on) { Array.prototype.forEach.call(all, function (x) { if (on) { x.setAttribute('data-was', x.disabled ? '1' : ''); x.disabled = true; } else x.disabled = x.getAttribute('data-was') === '1'; }); };
-    lock(true); b.textContent = '送出中，請不要關閉網頁…'; $('msg').innerHTML = '';
+    S.sending = true; lock(true); b.textContent = '送出中，請不要關閉網頁…'; $('msg').innerHTML = '';
     api('osubmit', Object.assign({ name: S.name, uid: S.uid, sel: S.sel }, o), function () { b.textContent = '人比較多，排隊中，請稍候…'; }).then(function (d) {
-      if (!d.ok) { if (d.code === 'STALE') { askName('<p class="note err">' + esc(d.error) + '</p>'); return; } throw new Error(d.error); }
+      S.sending = false;
+      if (!d.ok) { if (d.code === 'STALE') { home('<p class="note err">' + esc(d.error) + '</p>'); return; } throw new Error(d.error); }
       store.set('vco-name', S.name);
       done(d);
-    }).catch(function (e) { lock(false); b.textContent = text; $('msg').innerHTML = '<p class="note err">' + esc(e.message) + '</p>'; });
+    }).catch(function (e) { S.sending = false; lock(false); b.textContent = text; $('msg').innerHTML = '<p class="note err">' + esc(e.message) + '</p>'; });
   }
   function done(d) {
     var p = d.person, uid = S.uid, c = S.info, rows = '';
@@ -276,18 +287,24 @@
       '<h2>' + (d.fresh ? '報到完成' : d.changed ? '用餐已更新' : d.checked ? '已經報到過了' : '用餐沒有變動') + '</h2>' + (d.fresh ? '<p class="msg">' + esc(d.msg) + '</p>' : '<p class="msg">' + esc(p.n) + '</p>') +
       (d.checked ? '<p class="sub" style="margin:6px 0 0">報到時間 ' + esc(hm(p.tm)) + '</p>' : '<p class="note warn"><b>還沒報到</b>。抵達現場那一天，請再用這個連結報到。</p>') + (d.late ? '<p class="note warn">有 ' + d.late + ' 餐已過截止時間，標註為逾時。</p>' : '') + (d.added ? '<p class="note">你不在原本的名單上，幹部會再確認資料。</p>' : '') +
       (rows ? '<div class="sum"><p class="sub" style="margin:0 0 4px">你的用餐</p>' + rows + '</div>' : '') +
-      (p.items.length ? '<button class="btn" id="more">再修改用餐</button>' : '') + '<button class="btn" id="next">幫別人報到</button>' + (d.fresh && d.undo ? '<button class="link" id="undo" style="color:var(--bad)">報錯人了，撤銷這次報到</button>' : '') + '<div id="msg"></div></div>');
+      '<button class="btn primary" id="fin">完成</button>' + (p.items.length ? '<button class="btn" id="more">再修改用餐</button>' : '') + '<button class="btn" id="next">幫別人報到</button>' + (d.fresh && d.undo ? '<button class="link" id="undo" style="color:var(--bad)">報錯人了，撤銷這次報到</button>' : '') + '<div id="msg"></div></div>');
+    $('fin').onclick = function () { bye(p, d.checked); };
     if ($('more')) $('more').onclick = function () { person(p); };
-    $('next').onclick = function () { S.name = ' '; askName(''); $('name').value = ''; $('name').focus(); };
+    $('next').onclick = function () { S.name = ' '; home(); };
     if ($('undo')) $('undo').onclick = function () {
       var b = this;
       if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = '確定要撤銷「' + p.n + '」的報到？再按一次'; return; }
       b.disabled = true; b.textContent = '撤銷中…';
       api('oundo', { uid: uid }).then(function (r) {
         if (!r.ok) throw new Error(r.error);
-        S.name = ''; store.set('vco-name', ''); askName('<p class="note ok">已撤銷「' + esc(p.n) + '」的報到。' + (d.changed ? '用餐的修改沒有還原，請再查一次確認。' : '') + '</p>');
+        S.name = ' '; store.set('vco-name', ''); home('<p class="note ok">已撤銷「' + esc(p.n) + '」的報到。' + (d.changed ? '用餐的修改沒有還原，請再查一次確認。' : '') + '</p>');
       }).catch(function (e) { b.disabled = false; b.textContent = '報錯人了，撤銷這次報到'; $('msg').innerHTML = '<p class="note err">' + esc(e.message) + '</p>'; });
     };
+  }
+  /* 網頁不能替使用者關掉分頁（瀏覽器不允許），所以明確告訴他可以關了 */
+  function bye(p, checked) {
+    draw('<div class="card done"><h2>' + esc(p.n) + '，謝謝你</h2><p class="msg">' + (checked ? '已經完成報到，' : '用餐已經存好，') + '可以關閉這個網頁了。</p><p class="hint">' + (checked ? '之後要改用餐，再打開同一個連結就可以。' : '抵達現場那一天，請再打開同一個連結報到。') + '</p><button class="btn" id="top">回到第一頁</button></div>');
+    $('top').onclick = function () { home(); };
   }
   window.addEventListener('error', function (e) { report('網頁錯誤', String(e.message)); });
   start();
