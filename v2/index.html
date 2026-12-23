@@ -63,6 +63,19 @@
   .login-head .wrap { padding-bottom: 0; }
   .login-head h1 { margin: 0; font-size: 44px; line-height: 1.15; }
   .login-head .lede { margin: 10px 0 0; font-size: 16px; opacity: .88; }
+  /* 登入頁的主視覺：和線上報到同一張圖。登入後的畫面不放 */
+  #loginVis { display: none; }
+  .login.hasvis #loginVis { display: block; height: clamp(84px, 19vh, 170px); background: var(--acc) center 38% / cover no-repeat; }
+  .login.hasvis .login-head { position: static; padding: 10px 0 44px; } .login.hasvis .login-head h1 { font-size: 34px; } .login.hasvis .login-head .lede { display: none; }
+  .login.hasvis { position: relative; } .login.hasvis .adminlink { background: rgba(18,50,46,.78); opacity: 1; }
+  @media (min-width: 900px) {
+    .login.hasvis:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+    .login.hasvis #loginVis { grid-column: 1; grid-row: 1; height: auto; background-position: center; }
+    .login.hasvis .login-head { grid-column: 1; grid-row: 2; padding: 22px 48px 40px; border-bottom: 0; } .login.hasvis .login-head .wrap { max-width: none; padding: 0; margin: 0; }
+    .login.hasvis .login-head h1 { font-size: 48px; } .login.hasvis .login-head .lede { display: block; font-size: 19px; }
+    .login.hasvis > .wrap { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 100%; padding: 72px 40px 32px; } .login.hasvis .box { margin-top: 0; }
+    .login.hasvis .adminlink { background: none; color: var(--acc); border-color: #9fb0a8; font-size: 16px; } .login.hasvis .adminlink:hover { background: var(--soft); }
+  }
   .login .box { position: relative; z-index: 1; margin-top: -32px; background: var(--card); border-radius: 18px; padding: 8px 20px 24px; border: 1px solid var(--line); box-shadow: 0 10px 30px -18px rgba(22,34,30,.45); }
   label.f { display: block; font-size: 15px; color: var(--mute); margin: 16px 0 6px; font-weight: 600; }
   .frow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
@@ -328,9 +341,10 @@
 
 <!-- 登入 -->
 <section id="viewLogin" class="login" hidden>
+  <div id="loginVis"></div>
   <div class="login-head"><a class="adminlink" href="../admin/">管理後台</a>
     <div class="wrap">
-      <h1 class="t-title">義工報到</h1>
+      <h1 class="t-title">義工報到台</h1>
       <p class="lede">輸入你的姓名與通行碼，就能開始幫大家報到。</p>
     </div>
   </div>
@@ -537,7 +551,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -1877,13 +1891,33 @@
     el.textContent = name || ''; el.hidden = !name;
     el.className = 'evname' + (bad ? ' bad' : '');
   }
+  /* 主視覺存在這台裝置（只有圖，沒有個資），下次打開直接顯示，不用再下載 */
+  function showVis(url) {
+    $('loginVis').style.backgroundImage = 'url("' + String(url).replace(/["\\\n]/g, '') + '")';
+    $('viewLogin').classList.add('hasvis');
+  }
+  function loginVisual(v) {
+    var key = 'vc2:vis:' + EV, old = store.get(key, null);
+    if (old && old.v === v) return;
+    if (!v) { store.del(key); $('viewLogin').classList.remove('hasvis'); return; }
+    /* 已經在輸入姓名或通行碼：這次先不顯示，免得欄位突然移位 */
+    var typing = function () { var a = document.activeElement; return !!a && a.tagName === 'INPUT' && !$('viewLogin').classList.contains('hasvis'); };
+    var got = function (u) { store.set(key, { v: v, u: u }); if (!typing()) showVis(u); };
+    if (/^https:/.test(v)) { got(v); return; }
+    if (!/^drive:/.test(v)) { got('../online/img/' + encodeURIComponent(v)); return; }
+    fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'visual', ev: EV }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d.ok && /^data:image\//.test(d.data)) got(d.data); }).catch(function () { /* 沒有圖也能登入 */ });
+  }
   function loadEvName() {
     if (!EV || !validApi(API_URL)) return;
+    var vis = store.get('vc2:vis:' + EV, null);
+    if (vis && vis.u) showVis(vis.u);
     var key = 'vc2:evname:' + EV;
     setEvName(store.get(key, ''));
     fetch(API_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ action: 'info', ev: EV }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d.ok) loginVisual(d.visual || '');
         if (d.ok && d.name) {
           store.set(key, d.name); setEvName(d.name);
           if (!$('viewLogin').hidden) document.title = d.name + '｜報到';
