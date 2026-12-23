@@ -64,7 +64,8 @@
   .login-head h1 { margin: 0; font-size: 44px; line-height: 1.15; }
   .login-head .lede { margin: 10px 0 0; font-size: 16px; opacity: .88; }
   /* 登入頁的主視覺：和線上報到同一張圖。登入後的畫面不放 */
-  #loginVis { display: none; }
+  #loginVis { display: none; position: relative; }
+  #loginVis::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(rgba(29,86,79,0), var(--acc) 92%); }
   .login.hasvis #loginVis { display: block; height: clamp(84px, 19vh, 170px); background: var(--acc) center 38% / cover no-repeat; }
   .login.hasvis .login-head { position: static; padding: 10px 0 44px; } .login.hasvis .login-head h1 { font-size: 34px; } .login.hasvis .login-head .lede { display: none; }
   .login.hasvis { position: relative; } .login.hasvis .adminlink { background: rgba(18,50,46,.78); opacity: 1; }
@@ -551,7 +552,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.3.0';
+  var VERSION = '2.3.1';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
