@@ -109,6 +109,15 @@
   .sum { text-align: left; margin-top: 20px; border-top: 1px solid var(--line); padding: 16px 0 6px; }
   .sum div { display: flex; gap: 14px; font-size: 19px; } .sum b { min-width: 104px; font-variant-numeric: tabular-nums; }
   footer { text-align: center; margin: 32px 16px 0; font-size: 16px; color: var(--mute); }
+  /* 電腦：有主視覺時，左邊放圖和活動名稱、右邊填姓名；圖不會被拉成很寬的橫條 */
+  @media (min-width: 900px) {
+    body.hasvis:not(.small) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 100vh; }
+    body.hasvis:not(.small) #visual { grid-column: 1; grid-row: 1; height: auto; }
+    body.hasvis:not(.small) header { grid-column: 1; grid-row: 2; padding: 22px 48px 40px; border-bottom: 0; }
+    body.hasvis:not(.small) header > div { max-width: none; }
+    body.hasvis:not(.small) h1 { font-size: 48px; } body.hasvis:not(.small) header p { font-size: 21px; }
+    body.hasvis:not(.small) main { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 100%; padding: 32px 40px; }
+  }
 </style>
 </head>
 <body>
@@ -126,7 +135,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.2.0';
+  var VERSION = '1.2.1';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
