@@ -44,58 +44,80 @@
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   :focus-visible { outline: 3px solid var(--c2); outline-offset: 2px; }
-  header { background: var(--acc); color: var(--onacc); border-bottom: 4px solid var(--c2); padding: calc(26px + env(safe-area-inset-top)) 20px 22px; }
+  header { background: var(--acc); color: var(--onacc); border-bottom: 4px solid var(--c2); padding: calc(52px + env(safe-area-inset-top)) 24px 48px; }
   header > div, main { max-width: 540px; margin: 0 auto; }
-  header p { margin: 0; font-size: 16px; opacity: .88; }
-  h1, h2 { font-family: var(--f-title); font-weight: 400; font-synthesis: none; margin: 0; line-height: 1.3; }
-  h1 { font-size: 30px; overflow-wrap: anywhere; }
-  h2 { font-size: 27px; }
-  main { padding: 18px 16px calc(48px + env(safe-area-inset-bottom)); }
-  .drill { margin: 0 0 14px; padding: 7px 12px; border-radius: 10px; background: repeating-linear-gradient(-45deg, #f2d58c 0 12px, #ead08a 12px 24px); color: #4a3500; font-size: 15px; font-weight: 700; text-align: center; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
-  label.f { display: block; font-size: 16px; color: var(--mute); margin: 18px 0 6px; font-weight: 600; }
-  label.f:first-child { margin-top: 0; }
-  .t { width: 100%; height: 58px; border: 2px solid var(--line); border-radius: 12px; padding: 0 14px; background: #fff; font-size: 20px; }
+  header p { margin: 6px 0 0; font-size: 18px; }
+  h1, h2 { font-family: var(--f-title); font-weight: 400; font-synthesis: none; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
+  h1 { font-size: 38px; }
+  h2 { font-size: 40px; }
+  h2.q { font-size: 29px; line-height: 1.35; }
+  /* 主視覺：有設定圖片才出現，沒有就維持深青色 */
+  #visual { display: block; width: 100%; height: 250px; object-fit: cover; background: var(--soft); }
+  .hasvis header { padding-top: 18px; padding-bottom: 20px; }
+  /* 第二步以後：活動名稱縮小，把畫面留給內容 */
+  .small #visual, .small header p { display: none; }
+  .small header { padding: calc(13px + env(safe-area-inset-top)) 20px 11px; }
+  .small h1 { font-size: 23px; }
+  main { padding: 24px 24px calc(36px + env(safe-area-inset-bottom)); }
+  .small main { padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
+  .drill { margin: 0 0 20px; padding: 7px 12px; border-radius: 10px; background: repeating-linear-gradient(-45deg, #f2d58c 0 12px, #ead08a 12px 24px); color: #4a3500; font-size: 16px; font-weight: 700; text-align: center; }
+  .small .drill { margin: 0; border-radius: 0; }
+  .small .card { background: var(--card); padding: 22px 20px 20px; border-bottom: 1px solid var(--line); }
+  label.f { display: block; font-size: 18px; margin: 20px 0 8px; font-weight: 700; }
+  label.big { font-size: 22px; margin: 0; }
+  .t { width: 100%; height: 62px; border: 2px solid #8b9a93; border-radius: 12px; padding: 0 16px; background: #fff; font-size: 21px; }
   .t:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(29,86,79,.18); }
-  .btn { display: block; width: 100%; min-height: 58px; margin-top: 16px; padding: 10px 18px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-size: 19px; font-weight: 700; }
-  .btn.primary { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
+  #name { height: 68px; margin-top: 10px; font-size: 26px; border-color: var(--acc); }
+  .btn { display: block; width: 100%; min-height: 64px; margin-top: 14px; padding: 10px 18px; border-radius: 12px; border: 2px solid #9fb0a8; background: var(--card); font-size: 20px; font-weight: 700; }
+  .btn.primary { background: var(--acc); border-color: var(--acc); color: var(--onacc); font-size: 22px; min-height: 68px; }
   .btn:disabled { opacity: .5; cursor: default; }
-  .link { display: block; width: 100%; margin-top: 10px; min-height: 48px; border: 0; background: none; color: var(--acc); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-  .hint { font-size: 16px; color: var(--mute); margin: 10px 0 0; }
-  .sub { color: var(--mute); font-size: 16px; }
-  .note { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 17px; background: var(--c3-bg); color: #1c4353; }
+  .link { display: block; width: 100%; margin-top: 6px; min-height: 48px; border: 0; background: none; color: var(--acc); font-size: 18px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .link:disabled { color: var(--mute); text-decoration: none; cursor: default; }
+  .hint { font-size: 17px; color: var(--mute); margin: 10px 0 0; }
+  .sub { color: var(--mute); font-size: 18px; }
+  .note { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 18px; background: var(--c3-bg); color: #1c4353; }
   .note.ok { background: var(--ok-bg); color: var(--ok); }
   .note.warn { background: var(--warn-bg); color: var(--warn); }
   .note.err { background: var(--bad-bg); color: var(--bad); font-weight: 600; }
-  .who { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-  .pick { display: grid; gap: 10px; margin-top: 14px; }
-  .pick button { text-align: left; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
-  .pick b { display: block; font-size: 19px; }
-  h3 { margin: 20px 0 2px; font-size: 18px; }
-  table.meal { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 4px -6px 0; font-variant-numeric: tabular-nums; }
-  table.meal th { font-size: 14px; color: var(--mute); font-weight: 700; text-align: center; }
-  table.meal th.day { text-align: left; font-size: 17px; color: var(--ink); white-space: nowrap; }
-  table.meal td { text-align: center; }
-  .mc { width: 100%; min-width: 58px; height: 58px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--mute); font-size: 17px; font-weight: 800; position: relative; }
-  .mc[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .who { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .who .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+  .who .link { width: auto; margin: 0; flex: none; }
+  .who .grp { font-size: 19px; line-height: 1.5; margin-top: 4px; }
+  .pick { display: grid; gap: 12px; margin-top: 16px; }
+  .pick button { text-align: left; padding: 15px 18px; border: 2px solid #9fb0a8; border-radius: 12px; background: #fff; }
+  .pick b { display: block; font-size: 21px; }
+  h3 { margin: 18px 0 0; font-size: 22px; line-height: 1.4; }
+  table.meal { width: calc(100% + 16px); table-layout: fixed; border-collapse: separate; border-spacing: 8px; margin: 0 -8px; font-variant-numeric: tabular-nums; }
+  table.meal th { font-size: 18px; font-weight: 700; text-align: center; }
+  table.meal th.day { text-align: left; font-size: 20px; line-height: 1.25; white-space: nowrap; }
+  table.meal thead th:first-child { width: 76px; }
+  .day span { display: block; font-size: 17px; font-weight: 400; color: var(--mute); }
+  table.meal td { text-align: center; padding: 0; }
+  .mc { width: 100%; height: 60px; border-radius: 10px; border: 2px dashed #7d8c86; background: var(--card); color: var(--mute); font-size: 18px; padding: 0; position: relative; }
+  .mc[aria-pressed="true"] { background: var(--ok); border: 0; color: #fff; font-size: 20px; font-weight: 700; }
   .mc.changed { box-shadow: 0 0 0 3px var(--c2); }
-  .mc .late { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-weight: 700; white-space: nowrap; }
-  .mna { color: var(--line); font-size: 20px; }
-  .legend { font-size: 14px; color: var(--mute); margin-top: 14px; line-height: 1.7; }
+  .mc .late { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 13px; line-height: 1; padding: 3px 6px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-weight: 700; white-space: nowrap; }
+  .mna { color: #5c6a65; font-size: 16px; }
+  .legend { font-size: 17px; color: var(--mute); margin: 14px 0 0; }
+  /* 送出按鈕固定在畫面最下方，不用往下滑找 */
+  .bar { position: sticky; bottom: 0; z-index: 2; margin: 18px -20px -20px; padding: 0 20px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 20px -14px rgba(22,34,30,.5); }
+  .bar.flow { position: static; box-shadow: none; } /* 有輸入框的頁面不固定，免得鍵盤打開時擋住 */
+  .bar .link { margin-top: 2px; text-decoration: none; }
   .done { text-align: center; }
-  .done .tick { width: 76px; height: 76px; margin: 4px auto 12px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; }
-  .done .msg { white-space: pre-wrap; font-size: 20px; margin: 12px 0 0; }
-  .sum { text-align: left; margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
-  .sum div { display: flex; gap: 14px; } .sum b { min-width: 58px; }
-  footer { text-align: center; margin-top: 20px; font-size: 14px; color: var(--mute); }
+  .done .tick { width: 84px; height: 84px; margin: 8px auto 14px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; }
+  .done .msg { white-space: pre-wrap; font-size: 21px; margin: 12px 0 0; }
+  .sum { text-align: left; margin-top: 20px; border-top: 1px solid var(--line); padding: 16px 0 6px; }
+  .sum div { display: flex; gap: 14px; font-size: 19px; } .sum b { min-width: 104px; font-variant-numeric: tabular-nums; }
+  footer { text-align: center; margin: 32px 16px 0; font-size: 16px; color: var(--mute); }
 </style>
 </head>
 <body>
-<header><div><p>義工線上報到</p><h1 id="evName">讀取活動中…</h1></div></header>
+<img id="visual" alt="" hidden>
+<header><div><h1 id="evName">讀取活動中…</h1><p id="evWhen">義工線上報到</p></div></header>
 <main>
   <div class="drill" id="drill" hidden>演練中，資料會在正式活動前清除</div>
   <div id="box" aria-live="polite"><div class="card"><p class="sub" style="margin:0">請稍候…</p></div></div>
-  <footer>本系統由北區學制課-學務股管理，有疑問請洽學務股或活動幹部。<br><span id="ver"></span></footer>
+  <footer>有疑問請洽活動幹部，或北區學制課學務股。<br><span id="ver"></span></footer>
 </main>
 <script src="../v2/config.js"></script>
 <script>
@@ -103,7 +125,7 @@
 /* 義工線上報到：輸入姓名 → 確認是自己 → 報到並報餐，一次送出。
    不下載名單，畫面不顯示手機、學代、寢室。後端是 Online.gs。 */
 (function () {
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   var API = String(window.VC_API || '');
   var EV = String(new URLSearchParams(location.search).get('e') || '').trim().toUpperCase();
   var S = { info: null, name: '', list: [], p: null, sel: {}, uid: '', add: null, errs: 0 };
@@ -114,7 +136,19 @@
   var DEV = store.get('vco-dev'); if (!DEV) { DEV = 'web-' + Math.random().toString(36).slice(2, 8); store.set('vco-dev', DEV); }
   $('ver').textContent = 'v' + VERSION;
 
-  function draw(html) { $('box').innerHTML = html; window.scrollTo(0, 0); }
+  /* big：第一頁（活動名稱放大、顯示主視覺）；其他步驟縮小頁首 */
+  function draw(html, big) { document.body.classList.toggle('small', !big); $('box').innerHTML = html; window.scrollTo(0, 0); }
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  function week(d) { var m = String(d || '').match(/^(\d{4})\/(\d{2})\/(\d{2})$/); return m ? WEEK[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] : ''; }
+  function md(d) { var m = d.split('/'); return +m[1] + '/' + +m[2] + '（' + week(d) + '）'; }
+  function to(s) { return String(s).replace(/–/g, ' 至 '); }
+  /* 主視覺：設定分頁的「主視覺圖片」。填檔名就讀 online/img/ 裡的圖，也可以填 https 網址；讀不到就當作沒有 */
+  function visual(v) {
+    if (!v) return;
+    var im = $('visual');
+    im.onload = function () { im.hidden = false; document.body.classList.add('hasvis'); };
+    im.src = /^https:/.test(v) ? v : 'img/' + encodeURIComponent(v);
+  }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function report(type, msg) {
     if (S.errs++ > 5 || !S.info) return;
@@ -138,7 +172,7 @@
     };
     return go();
   }
-  function gname(p) { return p.B + (p.F ? '・' + p.F : ''); }
+  function gname(p) { return p.B + (p.F ? '　' + p.F : ''); }
   function hm(t) { return String(t).slice(5, 16); }
 
   /* ---------- 1. 輸入姓名 ---------- */
@@ -148,22 +182,24 @@
     api('info', {}).then(function (d) {
       if (!d.ok) return stop(d.error);
       S.info = d; $('evName').textContent = d.name; document.title = d.name + '｜線上報到'; $('drill').hidden = d.status !== '演練';
+      if (d.days.length) $('evWhen').textContent = md(d.days[0].date) + (d.days.length > 1 ? '至 ' + md(d.days[d.days.length - 1].date) : '');
+      visual(d.visual);
       askName('');
     }).catch(function (e) { stop(e.message, true); });
   }
   function stop(msg, retry) {
     if (!S.info) $('evName').textContent = '義工報到';
-    draw('<div class="card"><p style="margin:0">' + esc(msg) + '</p>' + (retry ? '<button class="btn primary" id="again">再試一次</button>' : '') + '</div>');
-    if (retry) $('again').onclick = function () { draw('<div class="card"><p class="sub" style="margin:0">請稍候…</p></div>'); start(); };
+    draw('<div class="card"><p style="margin:0">' + esc(msg) + '</p>' + (retry ? '<button class="btn primary" id="again">再試一次</button>' : '') + '</div>', true);
+    if (retry) $('again').onclick = function () { draw('<div class="card"><p class="sub" style="margin:0">請稍候…</p></div>', true); start(); };
   }
   var CLOSED = { off: '這場活動沒有開放線上報到，請到現場報到台報到。', ended: '活動已結束，線上報到已關閉。', after: '線上報到已結束，請到現場報到台。' };
   function askName(err) {
     var st = S.info.st;
     if (CLOSED[st.why]) return stop(CLOSED[st.why]);
     if (st.why === 'early') return stop('還沒開放。' + st.mealFrom + ' 起可以修改用餐，' + st.from + ' 起可以報到。');
-    draw('<form class="card" id="fName"><label class="f" for="name">請輸入你的完整姓名</label><input id="name" class="t" maxlength="30" autocomplete="name" enterkeyhint="search" value="' + esc((S.name || store.get('vco-name')).trim()) + '">' +
+    draw('<form class="card" id="fName"><label class="f big" for="name">你的姓名</label><p class="hint" style="margin:2px 0 0">請輸入全名，就能報到和報餐</p><input id="name" class="t" maxlength="30" autocomplete="name" enterkeyhint="search" value="' + esc((S.name || store.get('vco-name')).trim()) + '">' +
       '<div id="msg">' + (err || '') + '</div><button class="btn primary" id="goName">下一步</button>' +
-      (st.why === 'before' ? '<p class="hint">現在可以先修改用餐，' + esc(st.from) + ' 起開放報到。</p>' : '<p class="hint">報到後，用同一個連結就能再修改用餐。</p>') + '</form>');
+      (st.why === 'before' ? '<p class="hint">現在可以先修改用餐，' + esc(st.from) + ' 起開放報到。</p>' : '<p class="hint">報到後，用同一個連結就能再修改用餐。</p>') + '</form>', true);
     $('fName').onsubmit = function (e) { e.preventDefault(); find(); };
   }
   /* 返回鍵：從任何一步都回到第一頁，不會離開網頁 */
@@ -188,14 +224,14 @@
   }
   function pick() {
     step();
-    draw('<div class="card"><h2>哪一位是你？</h2><p class="sub" style="margin:6px 0 0">有 ' + S.list.length + ' 位「' + esc(S.name) + '」</p><div class="pick">' + S.list.map(function (p, i) { return '<button data-i="' + i + '"><b>' + esc(gname(p)) + '</b><span class="sub">' + esc([p.cl, p.dl && p.dl !== '未登記' ? '報名 ' + p.dl : ''].filter(Boolean).join('　')) + '</span></button>'; }).join('') + '</div><button class="link" id="back">都不是，重新輸入</button></div>');
+    draw('<div class="card"><h2 class="q">哪一位是你？</h2><p class="sub" style="margin:6px 0 0">有 ' + S.list.length + ' 位「' + esc(S.name) + '」</p><div class="pick">' + S.list.map(function (p, i) { return '<button data-i="' + i + '"><b>' + esc(gname(p)) + '</b><span class="sub">' + esc([p.cl, p.dl && p.dl !== '未登記' ? '報名 ' + to(p.dl) : ''].filter(Boolean).join('　')) + '</span></button>'; }).join('') + '</div><button class="link" id="back">都不是，重新輸入</button></div>');
     Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (b) { b.onclick = function () { person(S.list[+b.getAttribute('data-i')]); }; });
     $('back').onclick = function () { home(); };
   }
   function notFound() {
     step();
     var can = S.info.st.check;
-    draw('<div class="card"><h2>名單上找不到「' + esc(S.name) + '」</h2><p class="hint">請先確認姓名是全名，而且和報名時寫的一樣。</p><button class="btn primary" id="back">重新輸入姓名</button>' +
+    draw('<div class="card"><h2 class="q">名單上找不到「' + esc(S.name) + '」</h2><p class="hint">請先確認姓名是全名，而且和報名時寫的一樣。</p><button class="btn primary" id="back">重新輸入姓名</button>' +
       (can ? '<button class="btn" id="addMe">名字沒有錯，填資料報到</button>' : '<p class="hint">如果名字沒有錯，請聯絡活動幹部。</p>') + '</div>');
     $('back').onclick = function () { home(); };
     if (can) $('addMe').onclick = addForm;
@@ -207,25 +243,25 @@
     if (!items.length) return '';
     items.forEach(function (it) { by[it.k] = it; });
     c.meals.forEach(function (m) { cell[m.d + '|' + m.m] = m.k; });
-    var html = '<h3>用餐</h3><p class="hint" style="margin:0 0 6px">點一下切換。綠色是要用餐。</p><table class="meal"><thead><tr><th></th>' + names.map(function (n) { return '<th>' + esc(n) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var html = '<h3>用餐</h3><p class="hint" style="margin:0 0 4px">點一下就能改</p><table class="meal"><thead><tr><th></th>' + names.map(function (n) { return '<th>' + esc(n) + '</th>'; }).join('') + '</tr></thead><tbody>';
     c.days.forEach(function (day, di) {
       var row = '', any = false;
       names.forEach(function (n) {
         var it = by[cell[di + '|' + n]];
-        if (!it) { row += '<td><span class="mna" aria-hidden="true">—</span></td>'; return; }
+        if (!it) { row += '<td><span class="mna">沒供餐</span></td>'; return; }
         any = true; var on = !!S.sel[it.k];
-        row += '<td><button type="button" class="mc' + (on !== !!it.v ? ' changed' : '') + '" data-mk="' + esc(it.k) + '" aria-pressed="' + on + '" aria-label="' + esc(day.label + ' ' + n) + '">' + (on ? '要' : '不要') + (it.late ? '<span class="late">已過截止</span>' : '') + '</button></td>';
+        row += '<td><button type="button" class="mc' + (on !== !!it.v ? ' changed' : '') + '" data-mk="' + esc(it.k) + '" aria-pressed="' + on + '" aria-label="' + esc(day.label + ' ' + n) + '">' + (on ? '要' : '不用') + (it.late ? '<span class="late">已過截止</span>' : '') + '</button></td>';
       });
-      if (any) html += '<tr><th class="day" scope="row">' + esc(day.label) + '</th>' + row + '</tr>';
+      if (any) html += '<tr><th class="day" scope="row">' + esc(day.label) + '<span>星期' + week(day.date) + '</span></th>' + row + '</tr>';
     });
-    return html + '</tbody></table><p class="legend">' + (c.cutoffs.length ? '截止時間：' + c.cutoffs.map(esc).join('、') + '。過了截止仍可以改，會標註「逾時」。' : '') + '</p>';
+    return html + '</tbody></table><p class="legend">' + (c.cutoffs.length ? '修改期限：' + c.cutoffs.map(esc).join('、') + '。超過時間也能改，會標註逾時。' : '') + '</p>';
   }
   function bindMeals(items, after) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-mk]'), function (b) {
       b.onclick = function () {
         var k = b.getAttribute('data-mk'), it = items.filter(function (x) { return x.k === k; })[0];
         S.sel[k] = S.sel[k] ? 0 : 1;
-        b.setAttribute('aria-pressed', String(!!S.sel[k])); b.firstChild.nodeValue = S.sel[k] ? '要' : '不要'; b.classList.toggle('changed', !!S.sel[k] !== !!it.v);
+        b.setAttribute('aria-pressed', String(!!S.sel[k])); b.firstChild.nodeValue = S.sel[k] ? '要' : '不用'; b.classList.toggle('changed', !!S.sel[k] !== !!it.v);
         if (after) after();
       };
     });
@@ -237,12 +273,11 @@
     S.info.days.forEach(function (d, i) { if (d.date === S.info.today) di = i; });
     var has = p.items.length > 0, can = st.check && !p.tm, other = can && !p.w && p.d.length > 0 && di >= 0 && p.d.indexOf(di) < 0;
     var note = p.tm ? '<p class="note ok"><b>已報到</b>　' + esc(hm(p.tm)) + (has ? '<br>還可以修改用餐。' : '') + '</p>' :
-      other ? '<p class="note warn">你報名的是 ' + esc(p.dl) + '，今天是 ' + esc(S.info.days[di].label) + '。抵達現場那一天再報到就好。</p>' :
+      other ? '<p class="note warn">你報名的是 ' + esc(to(p.dl)) + '，今天是 ' + esc(S.info.days[di].label) + '。抵達現場那一天再報到就好。</p>' :
       !st.check ? '<p class="note">' + esc(st.from) + ' 起開放報到，現在可以先修改用餐。</p>' : '';
     var A = '<button class="btn primary" data-act="1">' + (has ? '報到並送出用餐' : '報到') + '</button>', M = '<button class="btn primary" data-act="0">儲存用餐</button>';
-    draw('<div class="card"><div class="who"><h2>' + esc(p.n) + '</h2><div class="sub">' + esc([gname(p), p.cl].filter(Boolean).join('　')) + (p.dl && p.dl !== '未登記' ? '<br>報名 ' + esc(p.dl) : '') + '</div></div>' + note + mealTable(p.items) + '<div id="msg"></div>' +
-      (other ? (has ? M : '') + '<button class="link" data-act="1">我今天提前到，要報到</button>' : can ? A + (has ? '<button class="link" data-act="0">只改用餐，先不報到</button>' : '') : has ? M : '') +
-      '<button class="link" id="back">不是我，重新輸入姓名</button></div>');
+    draw('<div class="card"><div class="who"><div class="top"><h2>' + esc(p.n) + '</h2><button class="link" id="back">不是我</button></div><div class="grp">' + esc(gname(p)) + '</div><div class="sub">' + esc([p.cl, p.dl && p.dl !== '未登記' ? '報名 ' + to(p.dl) : ''].filter(Boolean).join('　')) + '</div></div>' + note + mealTable(p.items) +
+      '<div class="bar"><div id="msg"></div>' + (other ? (has ? M : '') + '<button class="link" data-act="1">我今天提前到，要報到</button>' : can ? A + (has ? '<button class="link" data-act="0">只改用餐，先不報到</button>' : '') : has ? M : '') + '</div></div>');
     var sync = function () { Array.prototype.forEach.call(document.querySelectorAll('[data-act="0"]'), function (b) { b.disabled = !changed(p.items); }); };
     bindMeals(p.items, sync); sync();
     Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = function () { send({ k: p.k, check: b.getAttribute('data-act') === '1' ? 1 : 0 }, b); }; });
@@ -252,7 +287,7 @@
     var c = S.info; S.p = null; S.uid = uuid(); S.sel = {};
     var items = c.meals.map(function (m) { return { k: m.k, v: 0 }; });
     draw('<form class="card" id="fAdd" novalidate><h2>' + esc(S.name) + '</h2><p class="hint">送出後先完成報到，幹部會再確認你的資料。</p><label class="f" for="aBig">大組</label><select id="aBig" class="t"><option value="">請選擇</option>' + c.bigs.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('') + '<option value="其他">不清楚</option></select>' +
-      '<label class="f" for="aPhone">手機</label><input id="aPhone" class="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912345678">' + mealTable(items) + '<div id="msg"></div><button class="btn primary" id="aGo">報到' + (items.length ? '並送出用餐' : '') + '</button><button type="button" class="link" id="back">重新輸入姓名</button></form>');
+      '<label class="f" for="aPhone">手機</label><input id="aPhone" class="t" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912345678">' + mealTable(items) + '<div class="bar flow"><div id="msg"></div><button class="btn primary" id="aGo">報到' + (items.length ? '並送出用餐' : '') + '</button><button type="button" class="link" id="back">重新輸入姓名</button></div></form>');
     bindMeals(items);
     $('back').onclick = function () { home(); };
     $('fAdd').onsubmit = function (e) {
@@ -281,7 +316,7 @@
       var ms = c.meals.filter(function (m) { return m.d === i; }); if (!ms.length || !p.items.length) return;
       ms.sort(function (a, b) { return c.mealNames.indexOf(a.m) - c.mealNames.indexOf(b.m); });
       var on = ms.filter(function (m) { return p.items.some(function (it) { return it.k === m.k && it.v; }); }).map(function (m) { return m.m; });
-      rows += '<div><b>' + esc(day.label) + '</b><span>' + (on.length ? on.map(esc).join('、') : '不用餐') + '</span></div>';
+      rows += '<div><b>' + esc(day.label) + '（' + week(day.date) + '）</b><span>' + (on.length ? on.map(esc).join('、') : '不用餐') + '</span></div>';
     });
     draw('<div class="card done"><div class="tick"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg></div>' +
       '<h2>' + (d.fresh ? '報到完成' : d.changed ? '用餐已更新' : d.checked ? '已經報到過了' : '用餐沒有變動') + '</h2>' + (d.fresh ? '<p class="msg">' + esc(d.msg) + '</p>' : '<p class="msg">' + esc(p.n) + '</p>') +
