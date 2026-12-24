@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>報到練習</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #e4ebee; color: #16221e; font: 18px/1.7 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; text-align: center; }
+  button { height: 54px; padding: 0 26px; border: 0; border-radius: 14px; background: #2d6176; color: #fff; font: inherit; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="boot">練習準備中…</div>
+<script>
+/* 練習版：直接拿真正的報到台網頁（../v2/index.html）來用，前面先載入 practice.js 換掉系統連線。
+   報到台改版時，這裡不用跟著改。 */
+(function () {
+  function fail() {
+    document.getElementById('boot').innerHTML = '練習打不開，請確認網路。<br><br><button onclick="location.reload()">再試一次</button>';
+  }
+  fetch('../v2/index.html', { cache: 'no-cache' }).then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.text();
+  }).then(function (t) {
+    var conf = '<script src="config.js"><\/script>';
+    if (t.indexOf('<head>') < 0 || t.indexOf(conf) < 0) throw new Error('format');
+    /* 不載入 config.js：練習版根本不知道真正系統的網址 */
+    t = t.replace(conf, '').replace('<head>', '<head><base href="../v2/"><script src="../try/practice.js?v=1.0.0"><\/script>');
+    var q = new URLSearchParams(location.search);
+    q.set('e', 'PRACTICE');
+    history.replaceState(null, '', location.pathname + '?' + q);
+    document.open(); document.write(t); document.close();
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
