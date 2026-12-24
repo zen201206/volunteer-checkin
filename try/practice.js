@@ -4,7 +4,7 @@
    安全：不載入 config.js、攔下所有連到 Apps Script 的連線、不碰手機裡正式報到台的資料。 */
 'use strict';
 (function () {
-  var VERSION = '1.1.0';
+  var VERSION = '1.1.1';
   var FAKE = 'https:' + '/' + '/script.google.com/macros/s/PRACTICE/exec';
   window.VC_API = FAKE;
 
@@ -297,7 +297,8 @@
     if (!b) ['mealOverlay', 'roomOverlay', 'walkinOverlay', 'statsOverlay', 'cardOverlay'].some(function (id) { if (seen(id)) { b = $(id).querySelector('[data-close]'); return true; } return false; });
     if (!b && seen('resultOverlay')) b = $('btnResultDone');
     if (b && n < 8) { b.click(); setTimeout(function () { closeAll(then, n + 1); }, 90); return; }
-    if ($('inSearch') && $('inSearch').value) $('btnClear').click();
+    /* 直接清掉文字，不去碰游標，手機鍵盤才不會跳出來 */
+    if ($('inSearch') && $('inSearch').value) { $('inSearch').value = ''; $('inSearch').dispatchEvent(new Event('input', { bubbles: true })); }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (then) then();
   }
