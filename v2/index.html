@@ -559,7 +559,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.5.0';
+  var VERSION = '2.5.1';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -1953,6 +1953,8 @@
     $('evCode').textContent = EV || '（缺少）';
     var al = document.querySelector('.adminlink');
     if (al) al.href = '../admin/' + (EV ? '?e=' + encodeURIComponent(EV) : '');
+    var pl = document.querySelector('.practice-link a');
+    if (pl) pl.href = '../try/' + (EV ? '?from=' + encodeURIComponent(EV) : '');
     $('inOp').value = S.op || '';
     $('btnClearOp').hidden = !S.op;
     $('inPass').value = '';
