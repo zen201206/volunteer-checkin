@@ -559,7 +559,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.5.2';
+  var VERSION = '2.5.3';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -612,7 +612,7 @@
     config: null, people: [], byCode: {}, ver: '', checkins: {}, groups: [], errors: [], warnings: [],
     online: true, syncing: false, lastSync: '', outbox: [], recent: [],
     current: null, fromScanner: false,
-    logN: -1, logRev: '', merged: {}, resultUid: '', resultCode: '', autoTimer: 0, wake: null,
+    logN: -1, logRev: '', merged: {}, resultUid: '', resultCode: '', wake: null,
     find: { q: '', seq: 0, list: [], total: 0, exact: false, loading: false, err: '' },
     meal: null, lastActive: Date.now(), idleShown: false,
     errQ: [], errSeen: {}, errSending: false,
@@ -1229,7 +1229,7 @@
     return r;
   }
   function openCard(p, quiet) {
-    cancelAuto(); S.resultUid = ''; hide('resultOverlay');
+    S.resultUid = ''; hide('resultOverlay');
     S.current = p; S.cardAt = Date.now();
     var a = arrival(p), rk = roomKey(), room = rk ? p[rk] : '';
     var box = rk && !p.w ? ['寢室', room || '未填'] : p.x ? [(S.config && S.config.listLabel) || '備註', p.x] : null;
@@ -1265,7 +1265,7 @@
       return;
     }
     if (k === 'room' && (!roomKey() || p.w)) { toast(p.w ? '現場新增的人要先由後台加入名單，才能填寢室' : '這場活動的名單沒有「寢室號碼」', 'warn', 6000); return; }
-    cancelAuto(); S.resultUid = ''; hide('resultOverlay'); hide('cardOverlay');
+    S.resultUid = ''; hide('resultOverlay'); hide('cardOverlay');
     S.current = p;
     if (k === 'meal') openMeal(p); else openRoom(p);
   }
@@ -1351,7 +1351,6 @@
     });
   }
 
-  var AUTO_SCAN_MS = 2500;
 
   function showResult(p, msg, warn, uid) {
     $('resultBody').innerHTML = '<div class="result ok" id="resultBox"><div class="icon" aria-hidden="true">到</div><div class="nm">' + esc(p.n) + '</div>' +
@@ -1365,26 +1364,9 @@
     $('btnResultScan').textContent = '繼續掃描';
     openModal('resultOverlay');
     updateResultState();
-    if (S.fromScanner && !self) startAutoScan();
+    /* 不自動跳回相機：完整模式要留時間告訴對方寢室等訊息，由幹部按「繼續掃描」 */
     if (isWide() && !S.fromScanner) { focusSearch(); return; }
     setTimeout(function () { (self && p.c ? $('btnResultMeal') : S.fromScanner ? $('btnResultScan') : $('btnResultDone')).focus(); }, 50);
-  }
-
-  /* 連續掃描：報到成功後 2.5 秒自動回到相機；遇到「先前已報到」或失敗就停下來 */
-  function startAutoScan() {
-    cancelAuto();
-    var end = Date.now() + AUTO_SCAN_MS;
-    var tick = function () {
-      var left = end - Date.now();
-      if (left <= 0) { S.autoTimer = 0; resultDone(true); return; }
-      $('btnResultScan').textContent = '繼續掃描（' + Math.ceil(left / 1000) + '）';
-      S.autoTimer = setTimeout(tick, 250);
-    };
-    tick();
-  }
-  function cancelAuto() {
-    if (S.autoTimer) { clearTimeout(S.autoTimer); S.autoTimer = 0; }
-    var b = $('btnResultScan'); if (b) b.textContent = '繼續掃描';
   }
 
   /** 結果畫面下方的送出狀態：已送出／送出中／先前已報到／未送出 */
@@ -1398,7 +1380,6 @@
     if (!r) { el.className = 'sendstate'; el.textContent = ''; el.hidden = true; return; }
     if (r.st === 'ok') { el.className = 'sendstate ok'; el.textContent = '✓ 已送出'; return; }
     if (r.st === 'already') {
-      cancelAuto();
       el.className = 'sendstate bad'; el.textContent = '注意：' + (r.msg || '此人先前已報到') + '，這筆不重複計算';
       var box = $('resultBox');
       if (box) {
@@ -1411,7 +1392,6 @@
     var bx = $('resultBox');
     if (r.st !== 'fail' && bx && bx.classList.contains('bad') && S.resultOk) { bx.className = 'result ok'; bx.querySelector('.icon').textContent = '到'; bx.querySelector('.say').textContent = S.resultOk; }
     if (r.st === 'fail') {
-      cancelAuto();
       if (bx) {
         bx.className = 'result bad';
         bx.querySelector('.icon').textContent = '未';
@@ -1421,12 +1401,11 @@
       el.innerHTML = esc(r.msg || '送出失敗') + (hasOut(r.uid) ? ' <button class="linkbtn" data-retry="1">重試</button>' : S.lastWalk && S.lastWalk.uid === r.uid ? ' <button class="linkbtn" data-rewalk="1">回去修改資料</button>' : '');
       return;
     }
-    if (r.st === 'undone') { cancelAuto(); el.className = 'sendstate'; el.textContent = '已撤銷'; return; }
+    if (r.st === 'undone') { el.className = 'sendstate'; el.textContent = '已撤銷'; return; }
     el.className = 'sendstate'; el.textContent = '傳送中…';
   }
 
   function resultDone(scanAgain) {
-    cancelAuto();
     S.resultUid = '';
     S.current = null;
     $('inSearch').value = '';
@@ -1460,7 +1439,6 @@
   }
   function openWalkin(code, old) {
     hide('cardOverlay'); hide('resultOverlay'); S.current = null; S.resultUid = '';
-    cancelAuto();
     $('toast').hidden = true;
     var q = $('inSearch').value.trim();
     $('wName').value = (!code && q && !/^[\dA-Za-z-]+$/.test(q)) ? q : '';
@@ -1860,7 +1838,7 @@
   function closeModal(id) {
     if (id === 'scanOverlay') { S.fromScanner = false; stopScanner(); }
     else hide(id);
-    if (id === 'resultOverlay') { cancelAuto(); S.resultUid = ''; }
+    if (id === 'resultOverlay') { S.resultUid = ''; }
     /* 從卡片打開的用餐、寢室：關掉後回到那張卡片 */
     if ((id === 'mealOverlay' || id === 'roomOverlay') && S.current) {
       if (inline('cardOverlay')) settleHistory();
@@ -1874,7 +1852,6 @@
   function onBack() {
     if (ignorePop) { ignorePop = false; return; }
     if (dlgResolve) dlgClose(false);
-    cancelAuto();
     hide('menu');
     if (!$('scanOverlay').hidden) { S.fromScanner = false; stopScanner(); }
     MODALS.forEach(function (id) { if (id !== 'scanOverlay') hide(id); });
@@ -1981,7 +1958,6 @@
     if (dlgResolve) dlgClose(false);
     MODALS.concat(['idleOverlay']).forEach(function (id) { if (id !== 'scanOverlay') hide(id); });
     stopScanner();
-    cancelAuto();
     settleHistory();
     releaseAwake();
     clearData();
@@ -2065,7 +2041,7 @@
     S.fromScanner = false;
     setTimeout(function () { if (S.current) inS.value = ''; }, 0); /* 注音輸入法可能晚一步才把字放進來 */
     if (prev && prev.c === (S.merged[code] || code)) prev = null; /* 同一張又掃一次 */
-    cancelAuto(); S.resultUid = ''; hide('resultOverlay'); hide('cardOverlay'); S.current = null;
+    S.resultUid = ''; hide('resultOverlay'); hide('cardOverlay'); S.current = null;
     sound('scan');
     handleCode(code);
     /* 上一位的卡片還沒按報到就掃了下一張：提醒，不會自動幫他報到 */
@@ -2157,7 +2133,7 @@
     $('btnResultScan').addEventListener('click', function () { resultDone(true); });
     $('btnResultMeal').addEventListener('click', function () {
       var c = S.resultCode;
-      cancelAuto(); S.resultUid = ''; hide('resultOverlay');
+      S.resultUid = ''; hide('resultOverlay');
       openMeal(findPerson(c) || { c: c, n: '' });
     });
     $('resultState').addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) retryAll(); if (e.target.closest('[data-rewalk]')) openWalkin('', S.lastWalk.data); });
