@@ -5,7 +5,7 @@
  * - 後端（Google Apps Script）一律走網路，不快取。
  * 改了這個檔案或 index.html 之後，把 VERSION 改一下，手機會自動換新。
  */
-const VERSION = 'vc2-2.4.0';
+const VERSION = 'vc2-2.5.0';
 const PAGE = ['./', './index.html', './config.js'];
 const LIBS = [
   './select.js',
