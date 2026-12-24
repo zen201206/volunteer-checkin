@@ -4,7 +4,7 @@
    安全：不載入 config.js、攔下所有連到 Apps Script 的連線、不碰手機裡正式報到台的資料。 */
 'use strict';
 (function () {
-  var VERSION = '1.1.1';
+  var VERSION = '1.1.2';
   var FAKE = 'https:' + '/' + '/script.google.com/macros/s/PRACTICE/exec';
   window.VC_API = FAKE;
 
@@ -196,7 +196,7 @@
         if (seen('cardOverlay') || seen('resultOverlay')) return stepsCheckin('林美惠');
         return ['#btnScan', '按黃框的「掃描條碼」'];
       }, on: { checkin: wrong('林美惠') },
-      ok: '現場把條碼對準白框就會讀到，不用按按鈕。報到後相機會自動再打開，可以接著掃下一位。' },
+      ok: '現場把條碼對準白框就會讀到，不用按按鈕。先告訴她寢室，再按「繼續掃描」掃下一位。' },
     { t: '報錯了，撤銷', q: function () { return last() ? '糟糕，剛才那位其實不是<b>' + esc(last().n) + '</b>。請撤銷這筆報到。' : '先幫任何一位報到，再把這筆報到<b>撤銷</b>。'; },
       hint: function () {
         if (seen('dlgOverlay')) return ['#dlgOk', '按黃框的「撤銷」'];
