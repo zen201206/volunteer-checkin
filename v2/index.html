@@ -559,7 +559,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.5.1';
+  var VERSION = '2.5.2';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -1275,7 +1275,7 @@
     $('rNew').value = ''; $('roomHint').textContent = ''; $('roomMsg').hidden = true;
     $('btnRoomSubmit').disabled = false; $('btnRoomSubmit').textContent = '更換寢室';
     openModal('roomOverlay');
-    setTimeout(function () { $('rNew').focus(); }, 50);
+    if (autoType()) setTimeout(function () { $('rNew').focus(); }, 50);
   }
   function roomHint() {
     var v = nfkc($('rNew').value).trim(), k = roomKey(), n = 0;
@@ -1432,7 +1432,7 @@
     $('inSearch').value = '';
     renderResults();
     if (scanAgain) { hide('resultOverlay'); openScanner(); }
-    else { closeModal('resultOverlay'); S.fromScanner = false; $('inSearch').focus(); }
+    else { closeModal('resultOverlay'); S.fromScanner = false; focusSearch(); }
   }
 
   /* ---------- 現場新增 ---------- */
@@ -1477,7 +1477,7 @@
     $('walkinMsg').hidden = true;
     $('btnWalkinSubmit').disabled = false; $('btnWalkinSubmit').textContent = '新增並報到';
     openModal('walkinOverlay');
-    setTimeout(function () { $('wName').focus(); }, 50);
+    if (autoType()) setTimeout(function () { $('wName').focus(); }, 50);
   }
 
   function walkinErr(m) { var el = $('walkinMsg'); el.textContent = m; el.hidden = false; }
@@ -1838,7 +1838,10 @@
   /** 電腦版：卡片和結果是頁面的一部分，不算蓋上來的面板 */
   function inline(id) { return isWide() && (id === 'cardOverlay' || id === 'resultOverlay'); }
   function syncIdle() { $('idle').hidden = !$('cardOverlay').hidden || !$('resultOverlay').hidden || !!$('results').innerHTML; }
-  function focusSearch() { if (isWide() && !anyModal() && $('dlgOverlay').hidden && !$('viewMain').hidden) $('inSearch').focus(); }
+  /** 手機、平板：不主動把游標放進輸入欄，不然鍵盤會自己跳出來擋住畫面；電腦才放 */
+  var touchMq = window.matchMedia('(pointer: coarse)');
+  function autoType() { return isWide() && !touchMq.matches; }
+  function focusSearch() { if (autoType() && !anyModal() && $('dlgOverlay').hidden && !$('viewMain').hidden) $('inSearch').focus(); }
   var ignorePop = false;
   function anyModal() { return MODALS.some(function (id) { return !$(id).hidden && !inline(id); }); }
   function inModalState() { return !!(history.state && history.state.vcModal); }
@@ -1963,6 +1966,7 @@
   }
   function showMain() {
     $('viewLogin').hidden = true; $('viewMain').hidden = false;
+    if (!autoType() && document.activeElement) document.activeElement.blur(); /* 登入後收起鍵盤 */
     $('inSearch').value = '';
     $('inSearch').placeholder = isWide() ? '' : '輸入學代、姓名或手機末 3 碼';
     touch();
