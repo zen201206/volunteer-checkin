@@ -4,7 +4,7 @@
    安全：不載入 config.js、攔下所有連到 Apps Script 的連線、不碰手機裡正式報到台的資料。 */
 'use strict';
 (function () {
-  var VERSION = '1.1.2';
+  var VERSION = '1.1.3';
   var FAKE = 'https:' + '/' + '/script.google.com/macros/s/PRACTICE/exec';
   window.VC_API = FAKE;
 
