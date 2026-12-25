@@ -559,7 +559,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.5.3';
+  var VERSION = '2.5.4';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -1999,7 +1999,7 @@
 
   function copyLink() {
     hide('menu');
-    var url = location.origin + location.pathname + '?e=' + encodeURIComponent(EV);
+    var url = location.origin + location.pathname + '?e=' + encodeURIComponent(EV) + '&openExternalBrowser=1';
     var done = function () { toast('已複製報到連結（不含通行碼）'); };
     var manual = function () { ask({ title: '複製報到連結', msg: '請長按下方連結，選「全選」再「複製」（連結不含通行碼）。', value: url, ok: '完成', noCancel: true }); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, manual);
