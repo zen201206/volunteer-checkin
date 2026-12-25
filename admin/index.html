@@ -384,7 +384,7 @@
 'use strict';
 /* 義工報到系統 v2　後台（GitHub Pages）。所有資料經由 Apps Script 後端讀寫。 */
 (function () {
-  var VERSION = '2.8.0';
+  var VERSION = '2.8.1';
   var API_URL = String(window.VC_API || '').trim();
   var TOKEN_KEY = 'vc2:admin:token';
   var ROLE_ADMIN = '總管理';
@@ -409,6 +409,8 @@
     var cls = st === '正式' ? 'live' : st === '演練' ? 'drill' : st === '已結束' ? 'ended' : 'bad';
     return '<span class="pill ' + cls + '">' + esc(st || '讀不到') + '</span>';
   }
+  /** 貼到 LINE 的連結：點下去直接用手機的瀏覽器開，不留在 LINE 裡 */
+  function outLink(u) { u = String(u || ''); return !u || /openExternalBrowser=/.test(u) ? u : u + (u.indexOf('?') < 0 ? '?' : '&') + 'openExternalBrowser=1'; }
   function copyText(text, label) {
     var done = function () { toast('已複製' + (label || '')); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { showText(label, text); });
@@ -1871,8 +1873,8 @@
       if (t.id === 'navMore') { navOpen(!$('side').classList.contains('open')); return; }
       if (t.hasAttribute('data-logout')) { leave(function () { logout('已登出'); }); return; }
       if (t.hasAttribute('data-view')) { leave(function () { go(t.getAttribute('data-view')); }); return; }
-      if (t.hasAttribute('data-link')) { var ev = eventByCode(t.getAttribute('data-link')); if (ev) copyText(ev.link || '', '報到台連結'); return; }
-      if (t.hasAttribute('data-link2')) { var ev2 = eventByCode(t.getAttribute('data-link2')); if (ev2) copyText(ev2.link2 || '', '線上報到連結'); return; }
+      if (t.hasAttribute('data-link')) { var ev = eventByCode(t.getAttribute('data-link')); if (ev) copyText(outLink(ev.link), '報到台連結'); return; }
+      if (t.hasAttribute('data-link2')) { var ev2 = eventByCode(t.getAttribute('data-link2')); if (ev2) copyText(outLink(ev2.link2), '線上報到連結'); return; }
       if (t.hasAttribute('data-set')) { setEv(t.getAttribute('data-set')); go('settings'); return; }
       if (t.hasAttribute('data-see')) { setEv(t.getAttribute('data-see')); go('status'); return; }
       if (t.hasAttribute('data-apply')) { applySheet(t); return; }
