@@ -190,6 +190,10 @@
     font-family: var(--f-title); font-weight: 400; font-synthesis: none; font-size: 56px; line-height: 1;
     box-shadow: inset 0 0 0 5px var(--ok), inset 0 0 0 7.5px rgba(255,255,255,.9);
     transform: rotate(-5deg); animation: stamp .42s cubic-bezier(.2,.8,.25,1.15) both; }
+  .result.wait .icon { background: #6b7a74; box-shadow: none; transform: none; animation: none; }
+  .result.wait .icon::before { content: ""; width: 44px; height: 44px; border-radius: 50%; border: 6px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result.wait .say { background: var(--soft); border-left-color: #6b7a74; } .result.wait .warnline { display: none; }
   .result.already .icon { background: var(--warn); box-shadow: inset 0 0 0 5px var(--warn), inset 0 0 0 7.5px rgba(255,255,255,.9); }
   .result.bad .icon { background: var(--bad); box-shadow: inset 0 0 0 5px var(--bad), inset 0 0 0 7.5px rgba(255,255,255,.9); }
   .result.bad .warnline, #resultOverlay:has(.result.bad) .key { display: none; }
@@ -559,7 +563,7 @@
    後端是試算表上的 Google Apps Script；所有資料都經由它讀寫。
    v1.7：名單只放在網頁記憶體，不存進手機；報到一定要連網，送不出去會列在「未送出」。 */
 (function () {
-  var VERSION = '2.5.4';
+  var VERSION = '2.6.0';
   var TZ = 'Asia/Taipei';
   var CODE_RE = /^TW\d{8}$/;
   var AUTO_RE = /^N\d{5}$/;       /* 名單沒有學代時，系統自動編的號碼 */
@@ -612,6 +616,7 @@
     config: null, people: [], byCode: {}, ver: '', checkins: {}, groups: [], errors: [], warnings: [],
     online: true, syncing: false, lastSync: '', outbox: [], recent: [],
     current: null, fromScanner: false,
+    walks: {}, rewalk: '',
     logN: -1, logRev: '', merged: {}, resultUid: '', resultCode: '', wake: null,
     find: { q: '', seq: 0, list: [], total: 0, exact: false, loading: false, err: '' },
     meal: null, lastActive: Date.now(), idleShown: false,
@@ -791,7 +796,7 @@
   }
   function clearData() {
     S.config = null; S.people = []; S.byCode = {}; S.ver = ''; S.checkins = {}; S.groups = []; S.errors = []; S.warnings = [];
-    S.outbox = []; S.recent = []; S.current = null; S.logN = -1; S.logRev = ''; S.merged = {}; S.meal = null;
+    S.outbox = []; S.recent = []; S.walks = {}; S.rewalk = ''; S.current = null; S.logN = -1; S.logRev = ''; S.merged = {}; S.meal = null;
     S.find = { q: '', seq: 0, list: [], total: 0, exact: false, loading: false, err: '' };
     S.mode = ''; S.status = ''; S.open = 'open'; S.lastSync = '';
   }
@@ -867,6 +872,17 @@
   function dropOut(uid) { S.outbox = S.outbox.filter(function (q) { return q.uid !== uid; }); }
   function failedOut() { return S.outbox.filter(function (q) { return q.st === 'fail'; }); }
 
+  function canAgain(q) { q.busy = (q.busy || 0) + 1; return q.busy <= 3; }
+  function again(q) {
+    return new Promise(function (go) { setTimeout(go, 800 * q.busy + Math.random() * 2200); }).then(function () { return hasOut(q.uid) ? sendItem(q) : null; });
+  }
+  /** 後端確認收到了：這時才響「成功」的聲音 */
+  function sentOk(q) {
+    updateRecent(q.uid, { st: 'ok' });
+    if (q.uid === S.resultUid) sound('ok');
+    else if (isFast()) { sound('ok'); toast('✓ ' + q.n + (q.type === 'walkin' ? ' 已新增並報到' : ' 已報到')); }
+  }
+
   function sendItem(q) {
     q.st = 'sending'; q.err = '';
     updateRecent(q.uid, { st: 'pending', msg: '' });
@@ -878,16 +894,14 @@
       if (!d.ok) {
         if (commonFail(d)) return;
         /* 很多手機同時報到、排不到隊：自動再送，最多 3 次；編號相同，不會重複報到 */
-        if (d.code === 'BUSY' && (q.busy = (q.busy || 0) + 1) <= 3) {
-          return new Promise(function (go) { setTimeout(go, 800 + Math.random() * 2200); }).then(function () { return hasOut(q.uid) ? sendItem(q) : null; });
-        }
+        if (d.code === 'BUSY' && canAgain(q)) return again(q);
         q.busy = 0;
         if (d.code === 'BUSY' || d.code === 'ERROR') { markFail(q, d.error || '系統忙碌'); return; }
         /* 資料問題（例如現場新增重複）：不再重送 */
         dropOut(q.uid);
         updateRecent(q.uid, { st: 'fail', msg: d.error });
         sound('error');
-        toast((q.type === 'walkin' ? '現場新增「' + q.data.name + '」沒有成功：' : '') + (d.error || '送出失敗'), 'err', 8000);
+        if (q.uid !== S.resultUid) toast((q.type === 'walkin' ? '現場新增「' + q.data.name + '」沒有成功：' : '') + (d.error || '送出失敗') + (q.type === 'walkin' ? '。請在「最近報到」按「回去修改」' : ''), 'err', 8000);
         return;
       }
       if (q.type === 'walkin') { onWalkinDone(q, d); return; }
@@ -895,7 +909,7 @@
       dropOut(q.uid);
       if (r.status === 'ok') {
         S.checkins[r.c] = { tm: r.tm, op: r.op };
-        updateRecent(q.uid, { st: 'ok' });
+        sentOk(q);
       } else if (r.status === 'already') {
         S.checkins[r.c] = { tm: r.tm, op: r.op };
         updateRecent(q.uid, { st: 'already', msg: byWho(r) });
@@ -909,7 +923,10 @@
         toast(r.msg || '報到失敗', 'err');
       }
     }, function (e) {
-      markFail(q, e.server ? e.message : '網路異常');
+      /* 後端一時擠不進去時，回來的不是資料（Google 的忙碌頁）：和忙碌一樣自動再送 */
+      if (e.server && canAgain(q)) return again(q);
+      q.busy = 0;
+      markFail(q, e.server ? '系統忙碌' : '網路異常');
     }).then(function () { renderAll(); });
   }
   function markFail(q, msg) {
@@ -923,7 +940,9 @@
     if (d.status === 'revoked') { updateRecent(q.uid, { st: 'undone' }); return; }
     if (d.person && !S.byCode[d.person.c]) { S.people.push(d.person); indexPeople(); }
     if (d.c) S.checkins[d.c] = { tm: d.tm, op: d.op };
-    updateRecent(q.uid, { st: 'ok', c: d.c });
+    delete S.walks[q.uid];
+    updateRecent(q.uid, { c: d.c });
+    sentOk(q);
     if (q.uid === S.resultUid) S.current = S.byCode[d.c] || null;
   }
   function retryAll() {
@@ -1077,9 +1096,10 @@
       if (!p.c || S.byCode[p.c] !== p) return;
       if (p.w) { walk++; return; }
       total++;
-      if (arrival(p.c)) arrived++;
+      var a = arrival(p.c);
+      if (a && !a.fail) arrived++; /* 沒有送出成功的不算 */
     });
-    walk += S.outbox.filter(function (q) { return q.type === 'walkin'; }).length;
+    walk += S.outbox.filter(function (q) { return q.type === 'walkin' && q.st !== 'fail'; }).length;
     $('countLine').textContent = '名單已到 ' + arrived + '／' + total + (walk ? '・現場新增 ' + walk : '');
     $('countBig').innerHTML = '<b>' + arrived + '</b>　已到，共 ' + total + ' 人' + (walk ? '<br>另有現場新增 ' + walk + ' 人' : '');
     $('progFill').style.width = (total ? Math.min(100, arrived / total * 100) : 0) + '%';
@@ -1172,9 +1192,10 @@
       var canUndo = (r.st === 'ok' || (r.st === 'fail' && hasOut(r.uid))) && r.ts && now - r.ts < undoMs();
       var undo = canUndo ? '<button class="undo" data-undo="' + esc(r.uid) + '">撤銷</button>' : '';
       var meal = isSelf() && r.st === 'ok' && r.c ? '<button class="undo" style="border-color:var(--acc);color:var(--acc)" data-meal="' + esc(r.c) + '">用餐</button>' : '';
+      var redo = r.st === 'fail' && S.walks[r.uid] && !hasOut(r.uid) ? '<button class="undo" style="border-color:var(--acc);color:var(--acc)" data-rewalk="' + esc(r.uid) + '">回去修改</button>' : '';
       return '<div class="item' + (r.st === 'undone' ? ' undone' : '') + '"><div class="main"><div class="nm">' + esc(r.n) + (r.walk ? ' <span class="tag walk">現場新增</span>' : '') + '</div>' +
         '<div class="meta">' + esc(r.tm) + (r.x ? '・' + esc(r.x) : '') + '・' + esc(r.c || '待編號') + '・' + esc(gtext(r.g)) + (r.msg ? '・' + esc(r.msg) : '') + '</div></div>' +
-        '<div class="side">' + tag + meal + undo + '</div></div>';
+        '<div class="side">' + tag + meal + undo + redo + '</div></div>';
     }).join('') + '</div>';
   }
 
@@ -1311,9 +1332,8 @@
     S.outbox.push(q);
     S.recent.unshift({ uid: uid, c: p.c, n: p.n, g: p.g, x: xText(p), tm: hhmm(ts), ts: ts, st: 'pending', walk: !!p.w });
     hide('cardOverlay');
-    sound('ok');
     if (isWide()) $('inSearch').value = '';
-    if (isFast()) { S.current = null; settleHistory(); toast('✓ ' + p.n + ' 已報到'); focusSearch(); }
+    if (isFast()) { S.current = null; settleHistory(); toast(p.n + ' 送出中…'); focusSearch(); }
     else showResult(p, renderMsg(p, { '報到時間': fmtTs(ts), '操作人': S.op }), '', uid);
     renderAll();
     sendItem(q);
@@ -1353,6 +1373,7 @@
 
 
   function showResult(p, msg, warn, uid) {
+    /* 還沒送到後端之前是灰色的「送出中」，後端確認收到才蓋綠色的「到」 */
     $('resultBody').innerHTML = '<div class="result ok" id="resultBox"><div class="icon" aria-hidden="true">到</div><div class="nm">' + esc(p.n) + '</div>' +
       '<div class="say">' + esc(msg) + '</div>' + (warn ? '<div class="warnline">' + esc(warn) + '</div>' : '') + '</div>';
     S.resultOk = msg;
@@ -1376,33 +1397,30 @@
     if (!S.resultUid) { el.hidden = true; return; }
     var r = null;
     S.recent.forEach(function (x) { if (x.uid === S.resultUid) r = x; });
-    el.hidden = false;
-    if (!r) { el.className = 'sendstate'; el.textContent = ''; el.hidden = true; return; }
-    if (r.st === 'ok') { el.className = 'sendstate ok'; el.textContent = '✓ 已送出'; return; }
-    if (r.st === 'already') {
-      el.className = 'sendstate bad'; el.textContent = '注意：' + (r.msg || '此人先前已報到') + '，這筆不重複計算';
+    el.hidden = !r;
+    if (!r) return;
+    var look = function (cls, icon, say) {
       var box = $('resultBox');
-      if (box) {
-        box.className = 'result already';
-        box.querySelector('.icon').textContent = '重';
-        box.querySelector('.say').textContent = '這位義工先前已經報到過了，不用再報到。';
-      }
+      if (!box || box.className === 'result ' + cls) return;
+      box.className = 'result ' + cls;
+      box.querySelector('.icon').textContent = icon;
+      box.querySelector('.say').textContent = say;
+    };
+    if (r.st === 'ok') { look('ok', '到', S.resultOk); el.className = 'sendstate ok'; el.textContent = '✓ 已送出'; return; }
+    if (r.st === 'already') {
+      look('already', '重', '這位義工先前已經報到過了，不用再報到。');
+      el.className = 'sendstate bad'; el.textContent = '注意：' + (r.msg || '此人先前已報到') + '，這筆不重複計算';
       return;
     }
-    var bx = $('resultBox');
-    if (r.st !== 'fail' && bx && bx.classList.contains('bad') && S.resultOk) { bx.className = 'result ok'; bx.querySelector('.icon').textContent = '到'; bx.querySelector('.say').textContent = S.resultOk; }
     if (r.st === 'fail') {
-      if (bx) {
-        bx.className = 'result bad';
-        bx.querySelector('.icon').textContent = '未';
-        bx.querySelector('.say').textContent = hasOut(r.uid) ? '還沒有報到成功，請按「重試」。' : '沒有報到成功。';
-      }
+      look('bad', '未', hasOut(r.uid) ? '還沒有報到成功，請按「重試」。' : '沒有報到成功。');
       el.className = 'sendstate bad';
-      el.innerHTML = esc(r.msg || '送出失敗') + (hasOut(r.uid) ? ' <button class="linkbtn" data-retry="1">重試</button>' : S.lastWalk && S.lastWalk.uid === r.uid ? ' <button class="linkbtn" data-rewalk="1">回去修改資料</button>' : '');
+      el.innerHTML = esc(r.msg || '送出失敗') + (hasOut(r.uid) ? ' <button class="linkbtn" data-retry="1">重試</button>' : S.walks[r.uid] ? ' <button class="linkbtn" data-rewalk="' + esc(r.uid) + '">回去修改資料</button>' : '');
       return;
     }
     if (r.st === 'undone') { el.className = 'sendstate'; el.textContent = '已撤銷'; return; }
-    el.className = 'sendstate'; el.textContent = '傳送中…';
+    look('wait', '', '送出中，請稍等…');
+    el.className = 'sendstate'; el.textContent = '出現綠色「到」才算報到成功';
   }
 
   function resultDone(scanAgain) {
@@ -1437,7 +1455,14 @@
     $('wGroup').innerHTML = (fs.length === 1 ? '' : '<option value="">' + (v ? '請選擇' : '先選大組') + '</option>') + fs.map(function (f) { return '<option value="' + esc(f.g) + '">' + esc(f.F || '大組幹部') + '</option>'; }).join('');
     $('wGroup').disabled = !v;
   }
+  /** 剛才沒有新增成功的：帶著填過的資料回去改 */
+  function rewalk(uid) {
+    if (!S.walks[uid]) return;
+    openWalkin('', S.walks[uid]);
+    S.rewalk = uid;
+  }
   function openWalkin(code, old) {
+    S.rewalk = '';
     hide('cardOverlay'); hide('resultOverlay'); S.current = null; S.resultUid = '';
     $('toast').hidden = true;
     var q = $('inSearch').value.trim();
@@ -1449,7 +1474,7 @@
     walkinFns();
     if (old) { /* 剛才沒有新增成功：把填過的資料放回來 */
       $('wName').value = old.name; $('wPhone').value = old.phone; $('wCode').value = old.code || '';
-      S.tree.forEach(function (b) { if (b.fns.some(function (f) { return f.g === old.group; })) $('wBig').value = b.B; });
+      $('wBig').value = old.big;
       walkinFns(); $('wGroup').value = old.group;
     }
     $('walkinMsg').hidden = true;
@@ -1468,7 +1493,7 @@
     if (!group) return walkinErr($('wBig').value ? '請選擇功能組' : '請選擇大組');
     if (code && !CODE_RE.test(code)) return walkinErr('學員代號格式應為 TW 加 8 位數字，沒有就留空');
     var uid = uuid(), ts = Date.now();
-    var data = { name: name, phone: phone, group: group, code: code };
+    var data = { name: name, phone: phone, big: $('wBig').value, group: group, code: code };
     if (isSelf()) { selfWalkin(uid, ts, data); return; }
     if (code && S.byCode[code]) { hide('walkinOverlay'); toast('名單上已有 ' + code + '，請直接報到', 'warn'); openCard(S.byCode[code]); return; }
     var p3 = phone.slice(-3), same = null;
@@ -1482,12 +1507,12 @@
     var q = { type: 'walkin', uid: uid, ts: ts, n: name, data: data, st: 'sending', code: code || ('walkin:' + uid) };
     S.outbox.push(q);
     S.recent.unshift({ uid: uid, c: code, n: name, g: group, tm: hhmm(ts), ts: ts, st: 'pending', walk: true });
-    S.lastWalk = { uid: uid, data: data };
+    S.walks[uid] = data;
+    if (S.rewalk) { var was = S.rewalk; S.rewalk = ''; delete S.walks[was]; S.recent = S.recent.filter(function (r) { return r.uid !== was; }); } /* 改好重送：原本失敗的那筆拿掉 */
     hide('walkinOverlay');
     if (isWide()) { $('inSearch').value = ''; settleHistory(); }
-    sound('ok');
     var person = { c: code || '', n: name, g: group, d: [], w: 1, t: { '姓名': name, '組別': group } };
-    if (isFast()) { settleHistory(); toast('✓ ' + name + ' 已新增並報到'); focusSearch(); }
+    if (isFast()) { settleHistory(); toast(name + ' 送出中…'); focusSearch(); }
     else showResult(person, renderMsg(person, { '報到時間': fmtTs(ts), '操作人': S.op }), '現場新增，後台標示「待確認」', uid);
     renderAll();
     sendItem(q);
@@ -1597,7 +1622,7 @@
       var arrived = !!arrival(p.c);
       [b, f, tot].forEach(function (x) { x.reg++; if (arrived) x.arr++; else x.not++; });
     });
-    walk += S.outbox.filter(function (q) { return q.type === 'walkin'; }).length;
+    walk += S.outbox.filter(function (q) { return q.type === 'walkin' && q.st !== 'fail'; }).length;
     var list = Object.keys(bigs).map(function (k) { return bigs[k]; }).sort(function (a, b) { return a.order - b.order || a.B.localeCompare(b.B, 'zh-Hant'); });
     var html = '<p class="hint" style="margin-top:-4px">比對報名名單與現場報到。點大組可展開功能組。</p>' +
       '<table class="st"><thead><tr><th>組別</th><th>報名</th><th>已報到</th><th>尚未</th><th>報到率</th></tr></thead><tbody>';
@@ -1876,7 +1901,7 @@
     if (S.idleShown) { S.idleShown = false; hide('idleOverlay'); }
   }
   function checkIdle() {
-    if ($('viewMain').hidden || !S.pass) return;
+    if ($('viewMain').hidden || !S.pass || window.__vc.stay) return;
     var idle = Date.now() - S.lastActive;
     if (idle >= IDLE_MS) { endSession('閒置超過 20 分鐘，已自動登出並清除手機上的資料。'); return; }
     if (idle >= IDLE_WARN_MS && !S.idleShown) {
@@ -2082,6 +2107,8 @@
     $('recent').addEventListener('click', function (e) {
       var u = e.target.closest('[data-undo]');
       if (u) { doUndo(u.getAttribute('data-undo')); return; }
+      var w = e.target.closest('[data-rewalk]');
+      if (w) { rewalk(w.getAttribute('data-rewalk')); return; }
       var m = e.target.closest('[data-meal]');
       if (m) openMeal(m.getAttribute('data-meal'));
     });
@@ -2136,7 +2163,7 @@
       S.resultUid = ''; hide('resultOverlay');
       openMeal(findPerson(c) || { c: c, n: '' });
     });
-    $('resultState').addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) retryAll(); if (e.target.closest('[data-rewalk]')) openWalkin('', S.lastWalk.data); });
+    $('resultState').addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) retryAll(); var w = e.target.closest('[data-rewalk]'); if (w) rewalk(w.getAttribute('data-rewalk')); });
     $('btnWalkinSubmit').addEventListener('click', submitWalkin);
     $('wBig').addEventListener('change', walkinFns);
     $('mealBody').addEventListener('click', function (e) {
@@ -2208,6 +2235,8 @@
     loadEvName();
 
     window.addEventListener('popstate', onBack);
+    /* 還有沒送出的報到：關掉或離開網頁前先提醒（iPhone 的 Safari 不一定會跳） */
+    window.addEventListener('beforeunload', function (e) { if (S.outbox.length) { e.preventDefault(); e.returnValue = ''; } });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkIdle(); keepAwake(); } });
     /* 網頁和掃描元件存在手機上（不含名單），會場訊號弱時也打得開 */
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -2222,7 +2251,16 @@
   }
 
   /* 測試用：在主控台可呼叫 window.__vc.idle(ms) 模擬閒置 */
-  window.__vc = { idle: function (ms) { S.lastActive = Date.now() - ms; checkIdle(); } };
+  window.__vc = {
+    idle: function (ms) { S.lastActive = Date.now() - ms; checkIdle(); },
+    /* 練習版用：忘掉這幾位（不給就全部）在這支手機上的報到紀錄，再重新同步 */
+    forget: function (codes, sync) {
+      var keep = function (x) { return !!codes && codes.indexOf(x.c || x.code) < 0; };
+      S.recent = S.recent.filter(keep); S.outbox = S.outbox.filter(keep);
+      if (sync) { S.ver = ''; S.logRev = ''; S.logN = -1; S.syncing = false; syncNow(false); }
+      renderAll();
+    },
+  };
 
   init();
 })();
