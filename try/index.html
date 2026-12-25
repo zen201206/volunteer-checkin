@@ -30,7 +30,7 @@ if (/ Line[\/]/i.test(navigator.userAgent || '') && !/openExternalBrowser=1/.tes
     var conf = '<script src="config.js"><\/script>';
     if (t.indexOf('<head>') < 0 || t.indexOf(conf) < 0) throw new Error('format');
     /* 不載入 config.js：練習版根本不知道真正系統的網址 */
-    t = t.replace(conf, '').replace('<head>', '<head><base href="../v2/"><script src="../try/practice.js?v=1.1.3"><\/script>');
+    t = t.replace(conf, '').replace('<head>', '<head><base href="../v2/"><script src="../try/practice.js?v=1.2.0"><\/script>');
     var q = new URLSearchParams(location.search);
     q.set('e', 'PRACTICE');
     history.replaceState(null, '', location.pathname + '?' + q);

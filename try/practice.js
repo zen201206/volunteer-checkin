@@ -4,7 +4,7 @@
    安全：不載入 config.js、攔下所有連到 Apps Script 的連線、不碰手機裡正式報到台的資料。 */
 'use strict';
 (function () {
-  var VERSION = '1.1.3';
+  var VERSION = '1.2.0';
   var FAKE = 'https:' + '/' + '/script.google.com/macros/s/PRACTICE/exec';
   window.VC_API = FAKE;
 
@@ -17,6 +17,9 @@
   };
   try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return memStore; } }); } catch (e) { /* 舊瀏覽器 */ }
   try { Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: function () { return Promise.resolve(); } } }); } catch (e) { /* 略過 */ }
+
+  /* 練習沒有真的資料：離開時不用提醒「還有沒送出的報到」 */
+  window.addEventListener('beforeunload', function (e) { e.stopImmediatePropagation(); }, true);
 
   /* ---------- 假的系統 ---------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -36,14 +39,31 @@
   var NO = { '庶務大組': 1, '香積大組': 2, '交通大組': 3, '影音大組': 4 };
   var people = RAW.map(function (r) {
     var g = NO[r[2]] + '_' + r[2] + '_' + r[3];
-    return { c: 'TW900000' + r[0], n: r[1], p3: r[5], g: g, B: r[2], F: r[3], d: [0, 1, 2], w: 0, rm: r[4], t: { '姓名': r[1], '組別': g, '寢室號碼': r[4] } };
+    return { c: 'TW900000' + r[0], n: r[1], p3: r[5], g: g, B: r[2], F: r[3], d: [0, 1, 2], w: 0, rm: r[4], rm0: r[4], t: { '姓名': r[1], '組別': g, '寢室號碼': r[4] } };
   });
   function code(n) { return people.filter(function (p) { return p.n === n; })[0].c; }
-  var log = [{ uid: 'online-1', c: code('張圓滿'), tm: stamp(Date.now() - 95 * 60000), op: '線上報到' }];
+  function onlineLog() { return { uid: 'online-1', c: code('張圓滿'), tm: stamp(Date.now() - 95 * 60000), op: '線上報到', at: 0 }; }
+  var log = [onlineLog()];
   var meals = {}, tmpNo = 0, offline = false, ver = 1;
   var on = {}; /* 任務引導要聽的事件 */
   function emit(k, v) { if (on[k]) setTimeout(function () { on[k](v); }, 30); }
   function live(c) { return log.filter(function (x) { return x.c === c && !x.gone; })[0]; }
+  /** 把這幾位恢復成還沒做過的樣子（任務重做、或先前已經被報到過），畫面也跟著更新；不給名字就全部恢復 */
+  function fresh(names) {
+    var hit = function (n) { return !names || names.indexOf(n) >= 0; }, codes = [], dirty = !names;
+    people.forEach(function (p) {
+      if (!hit(p.n)) return;
+      codes.push(p.c);
+      if (p.w || live(p.c) || meals[p.c] || (p.rm0 && p.rm !== p.rm0)) dirty = true;
+      delete meals[p.c];
+      if (p.rm0) { p.rm = p.rm0; p.t['寢室號碼'] = p.rm0; }
+    });
+    log = log.filter(function (l) { return codes.indexOf(l.c) < 0 || l.uid === 'online-1'; });
+    if (!log.some(function (l) { return l.uid === 'online-1' && !l.gone; })) { log = [onlineLog()].concat(log.filter(function (l) { return l.uid !== 'online-1'; })); dirty = true; }
+    people = people.filter(function (p) { return !(p.w && hit(p.n)); });
+    ver++;
+    if (window.__vc) window.__vc.forget(names ? codes : null, dirty);
+  }
   function byC(c) { return people.filter(function (p) { return p.c === c; })[0]; }
 
   function serve(p) {
@@ -62,15 +82,15 @@
         if (same) return { uid: it.uid, status: 'ok', c: same.c, tm: same.tm, op: same.op };
         if (!x) return { uid: it.uid, status: 'notfound', msg: '名單查無 ' + it.code };
         if (old) return { uid: it.uid, status: 'already', c: x.c, n: x.n, tm: old.tm, op: old.op };
-        var r = { uid: it.uid, c: x.c, tm: stamp(it.ts), op: me };
+        var r = { uid: it.uid, c: x.c, tm: stamp(it.ts), op: me, at: Date.now() };
         log.push(r); emit('checkin', x);
         return { uid: it.uid, status: 'ok', c: x.c, n: x.n, tm: r.tm, op: me };
       }) };
     }
     if (a === 'walkin') {
-      var parts = String(p.group).split('_'), c = 'TMP-' + ('00' + (++tmpNo)).slice(-3);
+      var parts = String(p.group).split('_'), c = 'TMP-' + String(++tmpNo).padStart(3, '0');
       var w = { c: c, n: p.name, p3: String(p.phone).replace(/\D/g, '').slice(-3), g: p.group, B: parts[1] || p.group, F: parts[2] || '', d: [], w: 1, t: { '姓名': p.name, '組別': p.group } };
-      people.push(w); log.push({ uid: p.uid, c: c, tm: stamp(p.ts), op: me }); emit('walkin', w);
+      people.push(w); log.push({ uid: p.uid, c: c, tm: stamp(p.ts), op: me, at: Date.now() }); emit('walkin', w);
       return { ok: true, status: 'ok', c: c, tm: stamp(p.ts), op: me, person: w };
     }
     if (a === 'undo') {
@@ -105,12 +125,13 @@
     /* 任何連到系統的要求都在這裡處理，不會真的送出去 */
     var p = {};
     try { p = JSON.parse(o.body); } catch (e) { /* 略過 */ }
+    var off = offline; /* 以按下去的那一刻為準 */
     return new Promise(function (ok, no) {
       setTimeout(function () {
-        if (offline && p.action !== 'info' && p.action !== 'log') { emit('blocked', p); no(new TypeError('offline')); return; }
+        if (off && p.action !== 'info' && p.action !== 'log') { emit('blocked', p); no(new TypeError('offline')); return; }
         var t = JSON.stringify(serve(p));
         ok({ ok: true, status: 200, text: function () { return Promise.resolve(t); }, json: function () { return Promise.resolve(JSON.parse(t)); } });
-      }, p.action === 'checkin' || p.action === 'walkin' ? 450 : 120);
+      }, p.action === 'checkin' || p.action === 'walkin' ? 900 : 120);
     });
   };
 
@@ -176,10 +197,10 @@
   /** 從現在的畫面，判斷下一步該按哪裡：[要圈起來的東西, 說明] */
   function stepsCheckin(name) {
     var c = code(name);
-    if (seen('resultOverlay')) return $('resultState').textContent.indexOf('已送出') >= 0 ? ['#btnResultDone', '按黃框的「完成」'] : ['', '看看有沒有成功…'];
+    if (seen('resultOverlay')) return document.querySelector('#resultBox.wait') ? ['', '送出中，等綠色「到」出現…'] : ['#btnResultDone', '按黃框的「完成」'];
     if (seen('cardOverlay')) {
       if ($('cardBody').textContent.indexOf(c) < 0) return ['#cardOverlay .close', '這位不是' + name + '，先關掉'];
-      return ['#btnDoCheckin', '核對姓名和組別，再按黃框的「報到」'];
+      return ['#btnDoCheckin', '核對姓名、組別，再按「報到」'];
     }
     if (document.querySelector('#results [data-code="' + c + '"]')) return ['#results [data-code="' + c + '"]', '按黃框裡「' + name + '」的名字'];
     return ['#inSearch', '在黃框裡輸入「' + name + '」'];
@@ -187,10 +208,10 @@
   function wrong(name) { return function (p) { if (p.n === name) done(); else say('這位是' + p.n + '，任務是找' + name + '。沒關係，再找一次', 'warn'); }; }
 
   var T = [
-    { t: '用姓名報到', q: '<b>王小明</b>來了，但沒有帶通知單。請用姓名找到他，完成報到。',
+    { t: '用姓名報到', who: ['王小明'], q: '<b>王小明</b>來了，但沒有帶通知單。請用姓名找到他，完成報到。',
       hint: function () { return stepsCheckin('王小明'); }, on: { checkin: wrong('王小明') },
-      ok: '看到綠色「到」和「已送出」才算完成。順便把寢室告訴他。' },
-    { t: '掃條碼報到', q: '<b>林美惠</b>拿出通知單。請按「掃描條碼」掃她的條碼，完成報到。', scan: '林美惠',
+      ok: '灰色是還在送，看到綠色「到」和「已送出」才算完成。順便把寢室告訴他。' },
+    { t: '掃條碼報到', who: ['林美惠'], q: '<b>林美惠</b>拿出通知單。請按「掃描條碼」掃她的條碼，完成報到。', scan: '林美惠',
       hint: function () {
         if (seen('scanOverlay')) return ['#pzScan', '按黃框的「模擬掃描」'];
         if (seen('cardOverlay') || seen('resultOverlay')) return stepsCheckin('林美惠');
@@ -205,7 +226,7 @@
         return last() ? ['#cardOverlay .close', '先關掉這張卡片'] : stepsCheckin('吳練習');
       }, on: { undo: function () { done(); } },
       ok: '只能撤銷自己這支手機、10 分鐘內的報到。超過時間請找總管理。' },
-    { t: '名單上沒有的人', q: '<b>陳大方</b>說他有報名，但名單上找不到。請現場新增他。<br>手機 0912345678，庶務大組，報名報到組。',
+    { t: '名單上沒有的人', who: ['陳大方'], q: '<b>陳大方</b>說他有報名，但名單上找不到。請現場新增他。<br>手機 0912345678，庶務大組，報名報到組。',
       hint: function () {
         if (seen('resultOverlay')) return ['#btnResultDone', '按黃框的「完成」'];
         if (seen('walkinOverlay')) {
@@ -219,29 +240,31 @@
         return ['#inSearch', '在黃框裡輸入「陳大方」找找看'];
       }, on: { walkin: function () { done(); } },
       ok: '新增後就完成報到了，後台會再確認他的資料。新增之前，先用手機末 3 碼再查一次比較保險。' },
-    { t: '已經報到過的人', q: '<b>張圓滿</b>來到櫃台，說她要報到。請查一下她的資料。',
+    { t: '已經報到過的人', who: ['張圓滿'], q: '<b>張圓滿</b>來到櫃台，說她要報到。請查一下她的資料。',
       hint: function () { return stepsCheckin('張圓滿'); },
       poll: function () { return seen('cardOverlay') && $('cardBody').textContent.indexOf('張圓滿') >= 0 && $('cardBody').textContent.indexOf('已經報到過') >= 0; },
       ok: '她稍早已經用自己的手機線上報到了，不用再按。告訴她寢室，請她進場就好。' },
-    { t: '網路斷了', q: '會場網路突然<b>斷線</b>。請幫<b>李義</b>報到，看看會發生什麼。',
+    { t: '網路斷了', who: ['李義'], q: '會場網路突然<b>斷線</b>。請幫<b>李義</b>報到，看看會發生什麼。',
       start: function () { offline = true; }, stop: function () { offline = false; },
       hint: function () {
         var r = document.querySelector('#resultState [data-retry]');
-        if (cur.back && seen('resultOverlay') && r) return ['#resultState [data-retry]', '按黃框的「重試」'];
-        if (cur.back && $('btnRetry') && !$('unsentBanner').hidden) return ['#btnRetry', '按黃框的「重試」'];
-        if (cur.back || seen('resultOverlay')) return ['', '送出中，請稍等…'];
-        return stepsCheckin('李義');
+        if (!cur.back) return stepsCheckin('李義');
+        if (seen('resultOverlay') && r) return ['#resultState [data-retry]', '按黃框的「重試」'];
+        if ($('btnRetry') && !$('unsentBanner').hidden) return ['#btnRetry', '按黃框的「重試」'];
+        if (document.querySelector('#recent .tag.wait')) return ['', '送出中，等綠色「到」出現…'];
+        return stepsCheckin('李義'); /* 按了放棄或撤銷：這位要重新報到 */
       },
       on: {
         blocked: function (p) {
           if (p.action !== 'checkin' || cur.back) return;
+          if (p.items[0].code !== code('李義')) { say('網路斷了，這位沒有報到成功。任務是找李義，再找一次', 'warn'); return; }
           cur.back = true; offline = false;
           setTimeout(function () { if (state !== 'doing') return; cur.q = '紅色<b>「未」</b>就是<b>還沒有成功</b>。網路恢復了，請按<b>「重試」</b>。'; draw(); }, 700);
         },
-        checkin: function (p) { if (cur.back) done(); else wrong('李義')(p); },
+        checkin: function (p) { if (p.n === '李義') done(); else if (!cur.back) wrong('李義')(p); },
       },
       ok: '紅色「未」＝沒有成功。移到訊號好的地方按「重試」，成功之前不要關掉網頁。' },
-    { extra: 1, t: '修改用餐', q: '<b>黃示範</b>今天不吃晚餐。請把他今天的晚餐改成不用。',
+    { extra: 1, t: '修改用餐', who: ['黃示範'], q: '<b>黃示範</b>今天不吃晚餐。請把他今天的晚餐改成不用。',
       hint: function () {
         if (seen('mealOverlay')) {
           var b = document.querySelectorAll('#mealBody .mc')[2];
@@ -251,7 +274,7 @@
         return stepsCheckin('黃示範');
       }, on: { meal: function (x) { if (x.p.n !== '黃示範') say('這位是' + x.p.n + '，請改黃示範的', 'warn'); else if ((meals[x.p.c] || {})[MEALS[2].k] === 0) done(); else say('再看一下：要改的是今天的晚餐', 'warn'); } },
       ok: '用餐可以重複修改，以最後一次為準。還沒報到的人也能改。' },
-    { extra: 1, t: '換寢室', q: '<b>許大雄</b>要從 302 換到 <b>305</b> 寢室。請幫他更換。',
+    { extra: 1, t: '換寢室', who: ['許大雄'], q: '<b>許大雄</b>要從 302 換到 <b>305</b> 寢室。請幫他更換。',
       hint: function () {
         if (seen('roomOverlay')) return $('rNew').value.trim() === '305' ? ['#btnRoomSubmit', '按黃框的「更換寢室」'] : ['#rNew', '在黃框裡輸入 305'];
         if (seen('cardOverlay') && $('cardBody').textContent.indexOf('許大雄') >= 0) return [moreBtn('room'), '按黃框的「換寢室」'];
@@ -262,7 +285,7 @@
   var MAIN = T.filter(function (x) { return !x.extra; }).length;
   var at = -1, cur = null, state = 'intro', ring = null, ringN = 0, helping = false, passed = {};
   function last() {
-    for (var i = log.length - 1; i >= 0; i--) if (!log[i].gone && log[i].uid !== 'online-1' && byC(log[i].c)) return byC(log[i].c);
+    for (var i = log.length - 1; i >= 0; i--) if (!log[i].gone && log[i].uid !== 'online-1' && Date.now() - log[i].at < 9 * 60000 && byC(log[i].c)) return byC(log[i].c);
     return null;
   }
 
@@ -270,6 +293,8 @@
     if (cur && cur.stop) cur.stop();
     at = i; state = 'doing'; helping = false; setRing(null); note = '';
     cur = Object.assign({}, T[i]);
+    offline = false;
+    fresh(cur.who || (last() ? [] : ['吳練習']));
     if (typeof cur.q === 'function') cur.q = cur.q();
     on = cur.on || {};
     var who = cur.scan || '吳練習'; cam.name = who; cam.code = code(who); cam.real = false;
@@ -303,7 +328,7 @@
     if (then) then();
   }
 
-  var note = '', noteType = '';
+  var note = '', noteType = '', covered = 0;
   function say(t, type) { note = t; noteType = type || ''; draw(); }
 
   function draw() {
@@ -328,6 +353,11 @@
   function fit() { var el = $('pzBar'); document.documentElement.style.setProperty('--pz', (el && !el.hidden ? el.offsetHeight : 0) + 'px'); }
 
   /* 黃框是蓋在最上面的一層，不會被名單或視窗的邊裁掉；旁邊標明要輸入還是要按 */
+  /** 被別的視窗蓋住了嗎？回傳蓋住它的那個東西 */
+  function cover(el) {
+    var r = el.getBoundingClientRect(), h = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+    return h && h !== el && !el.contains(h) && !h.contains(el) && !h.closest('#pzBar, #toast') ? h : null;
+  }
   function setRing(el) {
     if (el !== ring) {
       if (ring) ring.classList.remove('pzring');
@@ -340,7 +370,11 @@
     /* 面板滑上來的動畫結束後再看一次，確定按鈕在畫面裡；之後就不動，讓人自己捲 */
     if (ring && ringN < 3) {
       var r = ring.getBoundingClientRect(), top = $('pzBar').offsetHeight; ringN++;
-      if (r.top < top + 30 || r.bottom > innerHeight - 8) ring.scrollIntoView({ block: 'center' });
+      if (r.top < top + 30 || r.bottom > innerHeight - 8) {
+        /* 手機的「取消／報到」固定在畫面下方：不要捲動，姓名和組別才看得到 */
+        if (ring.closest('#cardOverlay .actions') && !matchMedia('(min-width: 1000px)').matches) ring.closest('.sheet').scrollTop = 0;
+        else ring.scrollIntoView({ block: 'center' });
+      }
     }
     place();
   }
@@ -348,7 +382,7 @@
     var f = $('pzRing'); if (!f) return;
     var r = ring && ring.isConnected ? ring.getBoundingClientRect() : null, top = $('pzBar').offsetHeight;
     /* 選單打開時，黃框讓開 */
-    if (!r || !r.width || r.bottom < top || r.top > innerHeight || document.querySelector('.ssp')) { f.hidden = true; return; }
+    if (!r || !r.width || r.bottom < top || r.top > innerHeight || document.querySelector('.ssp') || cover(ring)) { f.hidden = true; return; }
     f.hidden = false;
     var x = Math.max(3, r.left - 6), y = r.top - 6, w = Math.min(innerWidth - 3, r.right + 6) - x;
     f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.width = w + 'px'; f.style.height = r.height + 12 + 'px';
@@ -357,13 +391,17 @@
   }
   function follow() { if (helping && ring) place(); requestAnimationFrame(follow); }
   function tick() {
-    if (window.__vc) window.__vc.idle(0); /* 練習不會因為閒置被登出 */
+    if (window.__vc) window.__vc.stay = true; /* 練習不會因為閒置被登出，手機鎖住再回來也一樣 */
     var sy = document.querySelector('#resultBox .say');
     if (sy && /寢室\s*$/.test(sy.textContent)) sy.textContent = sy.textContent.replace(/，寢室\s*$/, ''); /* 現場新增的人還沒有寢室 */
     if (state !== 'doing') return;
     if (cur.poll && cur.poll()) { done(); return; }
     if (!helping) return;
     var h = cur.hint(), el = h[2] || (h[0] ? document.querySelector(h[0]) : null);
+    /* 要按的東西被別的視窗蓋住（例如打開了統計）：先請他關掉 */
+    var top = el && cover(el), ov = top && top.closest('.overlay'), x = ov && (ov.querySelector('[data-close]') || (ov.id === 'dlgOverlay' ? $('dlgCancel') : null));
+    covered = x ? covered + 1 : 0;
+    if (covered > 1) { el = x; h = ['', '先關掉這個畫面']; }
     setRing(el);
     if (note !== h[1]) say(h[1]);
   }
@@ -392,7 +430,7 @@
     var all = true, i;
     for (i = 0; i < MAIN; i++) if (!passed[i]) all = false;
     page('<div class="pzstamp" aria-hidden="true">' + (all ? '好' : '練') + '</div><h1>' + (all ? '你已經準備好了' : '還有任務沒做完') + '</h1>' +
-      (all ? '<p class="pzlead">現場只要記得三件事：</p><ul><li>按「報到」前，先核對姓名和組別</li><li>綠色「到」才算完成，紅色「未」要按「重試」</li><li>名單上找不到的人，用「現場新增」</li></ul>'
+      (all ? '<p class="pzlead">現場只要記得三件事：</p><ul><li>按「報到」前，先核對姓名和組別</li><li>綠色「到」才算完成；灰色是還在送，紅色「未」要按「重試」</li><li>名單上找不到的人，用「現場新增」</li></ul>'
         : '<p class="pzlead">點一下就能補做：</p>') +
       '<div class="pzlist">' + T.map(function (x, k) { return (k === MAIN ? '<p>特殊需求櫃台選做</p>' : '') + (all && !x.extra ? '' : '<button data-pz="to" data-i="' + k + '">' + (passed[k] ? '<b>✓</b>' : '') + esc(x.t) + '</button>'); }).join('') + '</div>' +
       '<button class="pzgo" data-pz="free">自己隨意試</button><button class="pzlink big" data-pz="again">從頭再練一次</button>' + exitBtn());
@@ -402,6 +440,7 @@
     '.adminlink, #mLink, #mLogout, .practice-link { display: none !important; } body { padding-top: var(--pz); }' +
     'header.top { top: var(--pz) !important; } .overlay, .scanbox { top: var(--pz) !important; } .sheet { max-height: calc(100vh - var(--pz) - 8px) !important; max-height: calc(100dvh - var(--pz) - 8px) !important; }' +
     '@media (min-width: 1000px) { #viewMain { min-height: calc(100vh - var(--pz)) !important; } #cardOverlay .sheet, #resultOverlay .sheet { max-height: none !important; } }' +
+    '@media (max-width: 999px) { #cardOverlay .actions { position: sticky; bottom: 0; z-index: 2; background: var(--card); padding: 8px 0 2px; margin-top: 8px; box-shadow: 0 24px 0 var(--card); } }' +
     '.pzlock { overflow: hidden; }' +
     '#pzBar { position: fixed; left: 0; right: 0; top: 0; z-index: 90; background: #fff6dc; color: #2f2600; border-bottom: 3px solid #f5b452; padding: calc(8px + env(safe-area-inset-top)) 14px 9px; font-size: 17px; line-height: 1.5; box-shadow: 0 6px 18px rgba(22,34,30,.18); }' +
     '#pzBar.ok { background: #d6e9dc; border-color: #1d6440; color: #12301f; } #pzBar[hidden] { display: none; }' +
@@ -438,7 +477,7 @@
     document.addEventListener('click', function (e) {
       var x = e.target.closest && e.target.closest('[data-pz]'); if (!x) return;
       var k = x.getAttribute('data-pz');
-      if (k === 'go') { hidePage(); start(0); }
+      if (k === 'go') { hidePage(); passed = {}; fresh(); start(0); }
       else if (k === 'to') { hidePage(); start(Number(x.getAttribute('data-i'))); }
       else if (k === 'free') free();
       else if (k === 'again') location.reload();
